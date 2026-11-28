@@ -91,9 +91,18 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         // The bar above the session (Matgate's session toolbar): state, name and the way it goes; Anzeige, Ton, Strg+Alt+Entf, Vollbild,
         // Abdocken, Trennen. Below it the status bar (SessionView.Status).
         var bar = new DockPanel { Margin = new Thickness(12, 7), LastChildFill = true };
-        bar.Children.Add(Ui.Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _display, _sound, _secureAttention, _fullScreen, _dock, _disconnect } }, Dock.Right));
-        bar.Children.Add(Ui.Docked(new Border { Margin = new Thickness(0, 0, 12, 0), Child = _pill, VerticalAlignment = VerticalAlignment.Center }, Dock.Left));
+        var buttons = new Border
+        {
+            Margin = new Thickness(12, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new ActionBar { Children = { _display, _sound, _secureAttention, _fullScreen, _dock, _disconnect } },
+        };
+        var pill = new Border { Margin = new Thickness(0, 0, 12, 0), Child = _pill, VerticalAlignment = VerticalAlignment.Center };
+        bar.Children.Add(Ui.Docked(buttons, Dock.Right));
+        bar.Children.Add(Ui.Docked(pill, Dock.Left));
         bar.Children.Add(BuildTitle());
+        // The buttons leave room for the name (at least a short piece of it) and the way: when that is short, they show only their icons.
+        bar.SizeChanged += (_, _) => buttons.MaxWidth = Math.Max(0, bar.Bounds.Width - pill.Bounds.Width - pill.Margin.Left - pill.Margin.Right - TitleRoom() - buttons.Margin.Left);
 
         _surface.Background = Brushes.Black;
         if (connection.Protocol == ConnectionProtocol.Ssh)

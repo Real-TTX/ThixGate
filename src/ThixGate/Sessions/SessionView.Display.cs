@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Matgate.Display;
 using MatDesktop;
 using ThixGate.Controls;
@@ -66,6 +67,9 @@ public sealed partial class SessionView
     /// <summary>The sound plays (tests).</summary>
     internal bool IsSoundOn => _soundOn;
 
+    /// <summary>The name, the way it goes and "Anzeige" in the bar above the session (tests: nothing overlaps).</summary>
+    internal (Control Title, Control Route, Control Display) BarParts => (_title, _route, _display);
+
     private static string QualityTitle(string name) => Qualities.FirstOrDefault(quality => quality.Name == name).Title ?? "Flüssig";
 
     private static string QualityOf(SessionQuality quality) => quality switch
@@ -101,7 +105,25 @@ public sealed partial class SessionView
         _route.Use(Border.BackgroundProperty, _connection.Via == ConnectVia.Direct ? "Mat.Bg" : "Mat.AccentSoft");
         ToolTip.SetTip(_route, RouteText());
         AutomationProperties.SetName(_route, RouteText());
-        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Children = { _title, _route } };
+        // The name gives way (shortened with "…"), the way stays whole right after it; nothing reaches into the buttons.
+        _route.Margin = new Thickness(10, 0, 0, 0);
+        Grid.SetColumn(_route, 1);
+        return new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            ClipToBounds = true,
+            Children = { _title, _route },
+        };
+    }
+
+    /// <summary>The room the name and the way keep in the bar: the way whole, the name up to 120 (longer names are shortened).</summary>
+    private double TitleRoom()
+    {
+        var typeface = new Typeface(_title.FontFamily, _title.FontStyle, _title.FontWeight);
+        using var name = new TextLayout(_title.Text ?? "", typeface, _title.FontSize, null);
+        return Math.Min(Math.Ceiling(name.Width), 120) + _route.Margin.Left + _route.DesiredSize.Width;
     }
 
     /// <summary>"Anzeige" and "Ton" in the bar (remote desktops only).</summary>

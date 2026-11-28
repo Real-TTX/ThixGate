@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -56,6 +57,39 @@ public sealed partial class UiTests
             window.Close();
         }
     }
+
+    [AvaloniaTheory]
+    [InlineData(1360, "Testdesktop RDP")]
+    [InlineData(1100, "Testdesktop RDP")]
+    [InlineData(1360, "Terminalserver der Buchhaltung im zweiten Stock")]
+    public void The_way_in_the_bar_of_a_tab_overlaps_neither_the_name_nor_the_buttons(double width, string name)
+    {
+        using var data = new TestData();
+        SettingsService.Update(settings => settings with { OpenSessionIn = OpenSessionIn.Tab, ConfirmCloseSession = false });
+        var connection = LibraryService.SaveConnection(new RemoteConnection { Name = name, Host = "127.0.0.1", Port = 1 });
+        var window = Open(width);
+        try
+        {
+            var view = SessionHub.Open(connection);
+            Settle(window);
+            var (title, route, display) = view.BarParts;
+            var titleBox = BoundsIn(title, view);
+            var routeBox = BoundsIn(route, view);
+            var displayBox = BoundsIn(display, view);
+            Assert.True(route.IsVisible && routeBox.Width > 0);
+            Assert.True(titleBox.Right <= routeBox.Left, $"Name {titleBox} reicht in den Weg {routeBox}");
+            Assert.True(routeBox.Right <= displayBox.Left, $"Weg {routeBox} reicht in Anzeige {displayBox}");
+            Save(window, $"session-bar-{width}-{name.Length}");
+        }
+        finally
+        {
+            SessionHub.CloseAll();
+            window.Close();
+        }
+    }
+
+    private static Rect BoundsIn(Control control, Visual relativeTo) =>
+        new(control.TranslatePoint(default, relativeTo) ?? default, control.Bounds.Size);
 
     [AvaloniaFact]
     public void The_display_tab_of_a_remote_desktop_has_monitors_and_drives()

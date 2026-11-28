@@ -62,15 +62,17 @@ public sealed class ActionBar : Panel
             full += childWidth + (index == 0 ? 0 : GetSeparated(child) ? Separation : Spacing);
         }
 
+        // Applied to every button each time: a button whose content was replaced (Ton an / aus) is compact again as well.
         var compact = !double.IsInfinity(availableSize.Width) && full > availableSize.Width;
-        if (compact != _compact)
+        _compact = compact;
+        var changed = false;
+        foreach (var child in children.Skip(1))
         {
-            _compact = compact;
-            foreach (var child in children.Skip(1))
-            {
-                SetCompact(child, compact);
-            }
+            changed |= SetCompact(child, compact);
+        }
 
+        if (changed)
+        {
             MeasureChildren();
         }
 
@@ -165,13 +167,15 @@ public sealed class ActionBar : Panel
         }
     }
 
-    private static void SetCompact(Control child, bool compact)
+    /// <summary>Shows the text of a button or only its icon; true when that changed.</summary>
+    private static bool SetCompact(Control child, bool compact)
     {
         if (child is not Button { Content: IconLabel { Text.Length: > 0 } label } button)
         {
-            return;
+            return false;
         }
 
+        var changed = label.IsTextVisible == compact;
         label.IsTextVisible = !compact;
         if (compact && ToolTip.GetTip(button) is null)
         {
@@ -188,6 +192,8 @@ public sealed class ActionBar : Panel
         {
             AutomationProperties.SetName(button, label.Text);
         }
+
+        return changed;
     }
 
     private static readonly AttachedProperty<bool> CompactTipProperty =
