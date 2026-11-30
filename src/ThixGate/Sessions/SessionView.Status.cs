@@ -64,6 +64,9 @@ public sealed partial class SessionView
     /// <summary>The status bar below the session (tests).</summary>
     internal Border StatusBar => _statusBar;
 
+    /// <summary>"Abdocken" / "Andocken" as its button asks for it (tests).</summary>
+    internal void RaiseDockRequest() => DockRequested?.Invoke(this, EventArgs.Empty);
+
     /// <summary>A small rounded label with a number, coloured by how good it is.</summary>
     private sealed class Chip : Border
     {

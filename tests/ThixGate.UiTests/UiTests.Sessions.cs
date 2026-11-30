@@ -59,6 +59,65 @@ public sealed partial class UiTests
     }
 
     [AvaloniaTheory]
+    [InlineData("full screen")]
+    [InlineData("full screen over monitors")]
+    [InlineData("window")]
+    public void Back_in_its_tab_the_session_fits_with_its_status_bar(string way)
+    {
+        using var data = new TestData();
+        SettingsService.Update(settings => settings with { OpenSessionIn = OpenSessionIn.Tab, ConfirmCloseSession = false, ShowSessionStatus = true });
+        var connection = LibraryService.SaveConnection(new RemoteConnection { Name = "Terminalserver", Host = "127.0.0.1", Port = 1 });
+        var window = Open();
+        try
+        {
+            var view = SessionHub.Open(connection);
+            Settle(window);
+            var before = (View: BoundsIn(view, window), Status: BoundsIn(view.StatusBar, window));
+            Assert.True(before.Status.Bottom <= window.Bounds.Height + 0.5, $"Statusleiste {before.Status} schon vorher unter dem Fenster {window.Bounds}");
+
+            if (way == "window")
+            {
+                SessionHub.OpenInWindow(connection);
+                Settle(window);
+                var own = Assert.Single(SessionWindow.OpenSessions);
+                Settle(own);
+                own.Width = 1700;
+                own.Height = 1000;
+                Settle(own);
+                view.RaiseDockRequest();
+            }
+            else
+            {
+                SessionHub.FullScreen(view);
+                Settle(window);
+                var full = Assert.Single(SessionWindow.OpenSessions);
+                if (way == "full screen over monitors")
+                {
+                    full.Span([new(0, 0, 2560, 1440, true), new(2560, 0, 1920, 1080, false)]);
+                }
+
+                Settle(full);
+                SessionHub.FullScreen(view);
+            }
+
+            Settle(window);
+            Settle(window);
+            Assert.Empty(SessionWindow.OpenSessions);
+            Assert.Same(view, window.ShownSession);
+            var after = (View: BoundsIn(view, window), Status: BoundsIn(view.StatusBar, window));
+            Assert.True(view.StatusBar.IsVisible);
+            Assert.True(after.Status.Bottom <= window.Bounds.Height + 0.5, $"Statusleiste {after.Status} reicht unter das Fenster {window.Bounds}");
+            Assert.Equal(before.View, after.View);
+            Assert.Equal(before.Status, after.Status);
+        }
+        finally
+        {
+            SessionHub.CloseAll();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void Full_screen_from_a_tab_minimized_and_brought_back_is_full_screen_again_and_still_from_its_tab(bool overMonitors)
@@ -145,6 +204,41 @@ public sealed partial class UiTests
             Assert.True(titleBox.Right <= routeBox.Left, $"Name {titleBox} reicht in den Weg {routeBox}");
             Assert.True(routeBox.Right <= displayBox.Left, $"Weg {routeBox} reicht in Anzeige {displayBox}");
             Save(window, $"session-bar-{width}-{name.Length}");
+        }
+        finally
+        {
+            SessionHub.CloseAll();
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_button_showing_only_its_icon_names_what_it_does_now()
+    {
+        using var data = new TestData();
+        SettingsService.Update(settings => settings with { OpenSessionIn = OpenSessionIn.Tab, ConfirmCloseSession = false });
+        var connection = LibraryService.SaveConnection(new RemoteConnection { Name = "Terminalserver", Host = "127.0.0.1", Port = 1 });
+        var window = Open(1100);
+        try
+        {
+            var view = SessionHub.Open(connection);
+            Settle(window);
+            Assert.Equal("In einem eigenen Fenster zeigen", ToolTip.GetTip(view.DockButton)); // its own tip stays
+            Assert.Equal("Abdocken", AutomationProperties.GetName(view.DockButton));
+
+            // In a window of its own the same button docks: its name says so (it kept "Abdocken").
+            view.RaiseDockRequest();
+            var own = Assert.Single(SessionWindow.OpenSessions);
+            own.Width = 900;
+            Settle(own);
+            Assert.Equal("Als Tab ins Hauptfenster", ToolTip.GetTip(view.DockButton));
+            Assert.Equal("Andocken", AutomationProperties.GetName(view.DockButton));
+
+            // Wide enough for the texts: the name the bar gave is gone again, the button's own tip stays.
+            own.Width = 2400;
+            Settle(own);
+            Assert.Equal("Als Tab ins Hauptfenster", ToolTip.GetTip(view.DockButton));
+            Assert.True(string.IsNullOrEmpty(AutomationProperties.GetName(view.DockButton)));
         }
         finally
         {

@@ -104,7 +104,7 @@ src/ThixGate            (Avalonia app)
   App / Program         start-up, setup mode, single instance, tray, cloud sync; the end closes the sessions
   MainWindow            MatTitleBar (open sessions in the middle), the menu LibraryNav (in place of MatNav): the library as a tree with
                         Alle Verbindungen (a folder shows its connections), below Zugangsdaten, Matgate | Einstellungen; foot: cloud state,
-                        version = About; width at a splitter (remembered), folded a rail. Forms on top with a back stack (Zurück/Esc).
+                        version = About; width at a splitter (remembered), folded a rail. Maximized, its content keeps OffScreenMargin away from the edges (else Windows cuts off the caption buttons and the status bar). Forms on top with a back stack (Zurück/Esc).
                         Ctrl/Cmd+1…4 (2: the folder page), +, , +N, +F, +B
   Pages/                ConnectionsPage + ConnectionForm (Allgemein | Anmeldung | Anzeige | Gateway | Notizen), FolderPages (list + form),
                         CredentialPages (list + form with Verwendung), MatgatePages (list + form: Allgemein | Verbindungen),

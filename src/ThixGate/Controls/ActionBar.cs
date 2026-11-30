@@ -177,7 +177,10 @@ public sealed class ActionBar : Panel
 
         var changed = label.IsTextVisible == compact;
         label.IsTextVisible = !compact;
-        if (compact && ToolTip.GetTip(button) is null)
+
+        // The text as tip and name while only the icon shows - the CURRENT text (a button whose content changed, Abdocken / Andocken,
+        // says what it does now); a tip or name the button has of its own stays.
+        if (compact && (ToolTip.GetTip(button) is null || button.GetValue(CompactTipProperty)))
         {
             ToolTip.SetTip(button, label.Text);
             button.SetValue(CompactTipProperty, true);
@@ -188,9 +191,15 @@ public sealed class ActionBar : Panel
             button.SetValue(CompactTipProperty, false);
         }
 
-        if (compact && string.IsNullOrEmpty(AutomationProperties.GetName(button)))
+        if (compact && (string.IsNullOrEmpty(AutomationProperties.GetName(button)) || button.GetValue(CompactNameProperty)))
         {
             AutomationProperties.SetName(button, label.Text);
+            button.SetValue(CompactNameProperty, true);
+        }
+        else if (!compact && button.GetValue(CompactNameProperty))
+        {
+            AutomationProperties.SetName(button, null);
+            button.SetValue(CompactNameProperty, false);
         }
 
         return changed;
@@ -198,6 +207,9 @@ public sealed class ActionBar : Panel
 
     private static readonly AttachedProperty<bool> CompactTipProperty =
         AvaloniaProperty.RegisterAttached<ActionBar, Control, bool>("CompactTip");
+
+    private static readonly AttachedProperty<bool> CompactNameProperty =
+        AvaloniaProperty.RegisterAttached<ActionBar, Control, bool>("CompactName");
 
     private List<Line> Layout(double availableWidth)
     {

@@ -198,6 +198,20 @@ public partial class MainWindow : MatWindow
 
     public LibraryNav Menu => Sidebar;
 
+    /// <summary>
+    /// Maximized, the window with its own title bar reaches past the screen by the frame Windows hides (8 pixels on every side): the
+    /// content keeps that much away, else the caption buttons and the session's status bar at the bottom are cut off.
+    /// (MatDesktop's MatWindow should do this itself - a copy here, so it is done in the app.)
+    /// </summary>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty || change.Property == OffScreenMarginProperty)
+        {
+            Padding = WindowState == WindowState.Maximized ? OffScreenMargin : default;
+        }
+    }
+
     /// <summary>Tray, second start, Dock: show the window in front.</summary>
     public void ShowFromTray()
     {
