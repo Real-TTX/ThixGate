@@ -59,6 +59,71 @@ public sealed partial class UiTests
     }
 
     [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Full_screen_from_a_tab_minimized_and_brought_back_is_full_screen_again_and_still_from_its_tab(bool overMonitors)
+    {
+        using var data = new TestData();
+        SettingsService.Update(settings => settings with { OpenSessionIn = OpenSessionIn.Tab, ConfirmCloseSession = false });
+        var connection = LibraryService.SaveConnection(new RemoteConnection { Name = "Terminalserver", Host = "127.0.0.1", Port = 1 });
+        var window = Open();
+        try
+        {
+            var view = SessionHub.Open(connection);
+            Settle(window);
+            SessionHub.FullScreen(view);
+            Settle(window);
+            var full = Assert.Single(SessionWindow.OpenSessions);
+            Matgate.Display.ScreenMonitor[] monitors = [new(0, 0, 2560, 1440, true), new(2560, 0, 1920, 1080, false)];
+            if (overMonitors)
+            {
+                full.Span(monitors);
+            }
+
+            Settle(full);
+            var size = full.Bounds.Size;
+
+            // "Minimieren" in the bar (or the task bar, Win+D): minimized, but not out of full screen - no bars, no normal window.
+            view.FullBar.Child!.GetLogicalDescendants().OfType<Button>().First(button => AutomationProperties.GetName(button) == "Minimieren")
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle(full);
+            Assert.Equal(WindowState.Minimized, full.WindowState);
+            Assert.True(view.IsFullScreen);
+            Assert.True(full.RestoresFullScreen);
+
+            // Back from the task bar: Avalonia brings a minimized full screen back as a normal window - it is full screen again.
+            full.WindowState = WindowState.Normal;
+            Settle(full);
+            Assert.Same(full, Assert.Single(SessionWindow.OpenSessions));
+            Assert.True(view.IsFullScreen);
+            Assert.False(view.StatusBar.IsVisible);
+            if (overMonitors)
+            {
+                Assert.Equal(2, full.Spanned.Count);
+                Assert.Equal(4480 / full.RenderScaling, full.Width, 3);
+            }
+            else
+            {
+                Assert.Equal(WindowState.FullScreen, full.WindowState);
+            }
+
+            Assert.Equal(size, full.Bounds.Size);
+
+            // Still a session from its tab: "Vollbild beenden" docks it again.
+            SessionHub.FullScreen(view);
+            Settle(window);
+            Assert.Empty(SessionWindow.OpenSessions);
+            Assert.Same(view, window.ShownSession);
+            Assert.False(view.IsFullScreen);
+        }
+        finally
+        {
+            SessionHub.CloseAll();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
     [InlineData(1360, "Testdesktop RDP")]
     [InlineData(1100, "Testdesktop RDP")]
     [InlineData(1360, "Terminalserver der Buchhaltung im zweiten Stock")]

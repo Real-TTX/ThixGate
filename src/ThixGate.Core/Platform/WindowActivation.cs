@@ -30,6 +30,32 @@ public static partial class WindowActivation
         return null;
     }
 
+    /// <summary>
+    /// Minimizes a window the way the task bar does (Windows; false elsewhere). Avalonia's own minimizing first leaves the full screen of
+    /// a window, which then comes back as a normal window.
+    /// </summary>
+    public static bool Minimize(IntPtr window) => OperatingSystem.IsWindows() && window != IntPtr.Zero && ShowWindow(window, ShowMinimized);
+
+    /// <summary>
+    /// Puts a window exactly on this rectangle in screen pixels (Windows; false elsewhere): a full screen that Windows brought back from
+    /// the task bar a bit larger than its monitor.
+    /// </summary>
+    public static bool Place(IntPtr window, int left, int top, int width, int height) =>
+        OperatingSystem.IsWindows() && window != IntPtr.Zero && SetWindowPos(window, IntPtr.Zero, left, top, width, height, NoZOrder | NoActivate | FrameChanged);
+
+    private const int ShowMinimized = 6;
+    private const uint NoZOrder = 0x0004;
+    private const uint NoActivate = 0x0010;
+    private const uint FrameChanged = 0x0020;
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(IntPtr window, int command);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(IntPtr window, IntPtr insertAfter, int left, int top, int width, int height, uint flags);
+
     [SupportedOSPlatform("windows")]
     private static void ForceForeground(IntPtr window)
     {

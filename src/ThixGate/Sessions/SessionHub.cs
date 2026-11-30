@@ -178,7 +178,7 @@ public static class SessionHub
         var monitors = SessionDisplay.MonitorsFor(view.Connection, AvailableMonitors());
         if (InWindows.TryGetValue(view, out var window))
         {
-            var isFull = window.Spanned.Count > 0 || window.WindowState == WindowState.FullScreen;
+            var isFull = window.Spanned.Count > 0 || window.WindowState == WindowState.FullScreen || window.RestoresFullScreen;
             if (isFull && FromTab.Remove(view) && Main is not null)
             {
                 MoveDockOrWindow(view);

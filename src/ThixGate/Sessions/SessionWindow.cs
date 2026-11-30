@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using MatDesktop;
 using ThixGate.Controls;
 using ThixGate.Core.Models;
+using ThixGate.Core.Platform;
 
 namespace ThixGate.Sessions;
 
@@ -14,6 +16,8 @@ public sealed class SessionWindow : Window
 {
     private bool _closeConfirmed;
     private bool _handedOver;
+    private bool _restoreFullScreen;
+    private bool _minimizing;
 
     internal SessionWindow(SessionView view)
     {
@@ -34,7 +38,43 @@ public sealed class SessionWindow : Window
         Content = view;
     }
 
-    private void Minimize(object? sender, EventArgs e) => WindowState = WindowState.Minimized;
+    /// <summary>
+    /// The bar's "Minimieren". Out of full screen it stays full screen: on Windows the window is minimized as the task bar does it (Avalonia
+    /// would first leave full screen and pass through a normal window); elsewhere the passing states do not count as leaving it.
+    /// </summary>
+    private void Minimize(object? sender, EventArgs e)
+    {
+        _restoreFullScreen |= WindowState == WindowState.FullScreen || Spanned.Count > 0;
+        if (WindowState == WindowState.FullScreen && TryGetPlatformHandle() is { } handle && WindowActivation.Minimize(handle.Handle))
+        {
+            return;
+        }
+
+        _minimizing = true;
+        try
+        {
+            WindowState = WindowState.Minimized;
+        }
+        finally
+        {
+            _minimizing = false;
+        }
+    }
+
+    /// <summary>
+    /// A full screen brought back from the task bar goes exactly onto its monitor again: while it was minimized, Avalonia's layout gave
+    /// Windows a size with a window frame (it does not count a minimized window as full screen), and Windows restores that size.
+    /// </summary>
+    private void FitFullScreen()
+    {
+        if (WindowState != WindowState.FullScreen || Screens.ScreenFromWindow(this) is not { } screen || TryGetPlatformHandle() is not { } handle)
+        {
+            return;
+        }
+
+        var bounds = screen.Bounds;
+        WindowActivation.Place(handle.Handle, bounds.X, bounds.Y, bounds.Width, bounds.Height);
+    }
 
     /// <summary>The session in this window.</summary>
     public SessionView View { get; }
@@ -156,10 +196,56 @@ public sealed class SessionWindow : Window
         }
     }
 
+    /// <summary>Minimized out of full screen (or a span): brought back, it is full screen again.</summary>
+    internal bool RestoresFullScreen => _restoreFullScreen;
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == WindowStateProperty && Spanned.Count == 0)
+        if (change.Property != WindowStateProperty)
+        {
+            return;
+        }
+
+        var (before, now) = change.GetOldAndNewValue<WindowState>();
+        // Minimizing is not leaving full screen: the session stays full screen - still "from its tab" - and comes back the same way, on
+        // the same monitor (or over the same monitors), as in Microsoft's client. The states a window passes while it is being minimized
+        // (Avalonia: full screen → normal → minimized) do not count.
+        if (now == WindowState.Minimized)
+        {
+            _restoreFullScreen |= before == WindowState.FullScreen || Spanned.Count > 0;
+            return;
+        }
+
+        if (_minimizing)
+        {
+            return;
+        }
+
+        if (before == WindowState.Minimized && _restoreFullScreen)
+        {
+            _restoreFullScreen = false;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (WindowState == WindowState.Minimized)
+                {
+                    return;
+                }
+
+                if (Spanned.Count > 0)
+                {
+                    FitSpan();
+                    return;
+                }
+
+                WindowState = WindowState.FullScreen;
+                FitFullScreen();
+            });
+            return;
+        }
+
+        _restoreFullScreen = false;
+        if (Spanned.Count == 0)
         {
             View.IsFullScreen = WindowState == WindowState.FullScreen;
         }

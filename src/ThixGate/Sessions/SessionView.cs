@@ -150,6 +150,12 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         _resizeTimer.Tick += (_, _) =>
         {
             _resizeTimer.Stop();
+            if (IsMinimized)
+            {
+                _resizeTimer.Start(); // a size asked for just before minimizing goes once the window is back
+                return;
+            }
+
             if (!_isConnected && _run is { IsCancellationRequested: false } && ++_resizeTries < 150)
             {
                 // The window changed (full screen, a span) while the session still connects: the size goes there once it is connected.
@@ -548,8 +554,15 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
 
     // ================================================================= picture
 
+    private bool IsMinimized => TopLevel.GetTopLevel(this) is Window { WindowState: WindowState.Minimized };
+
     private void RememberSize()
     {
+        if (IsMinimized)
+        {
+            return; // the size of a minimized window is not what the remote desktop should get; restored, the size comes again
+        }
+
         var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         _wantedWidth = Math.Max(640, (int)(_surface.Bounds.Width * scale)) & ~1;
         _wantedHeight = Math.Max(400, (int)(_surface.Bounds.Height * scale)) & ~1;
