@@ -57,7 +57,7 @@ the app follows MatDesign's rules DESK, TRAY, SETUP.
 - `ThixGate.exe --self-test <report>` checks the published (trimmed) program; CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/ThixGate.Core/MatCloud/`) is a COPY: change it in MatCloud, copy it with
   `node ../MatCloud/tools/contract-copy.js src/ThixGate.Core`.
-- **MatDesktop** (`src/ThixGate/MatDesktop/`) is a COPY from MatDesign: never edit it here.
+- **MatDesktop** (`src/ThixGate/MatDesktop/`) is a COPY from MatDesign (0.4.0): never edit it here.
 - **Mat.Remote** is Matgate's: change it in Matgate (`Mat.Remote/`), push there, then move the submodule
   (`cd external/Matgate && git fetch && git checkout <commit>`; commit the new pointer here). Its namespaces are `Matgate.Display.*`;
   the way in is `ScreenBackends.Create(target, host)`.
@@ -75,7 +75,7 @@ src/ThixGate.Core       (no UI) models, business layer (static classes), infrast
   MatCloud/             COPY of MatCloud's contract 1.8.0 (CloudApps.Gate, general sync, sign-in, CloudHandoff)
   Models/               Library (RemoteFolder, RemoteConnection (+ SessionOnMatgate, Url, RootPath, Database), StoredCredential, ConnectionProtocol
                         + ConnectionKind/ConnectionKinds (Screen, Terminal, Files, Web, Database; Matgate's names), ConnectVia, SessionQuality,
-                        LibraryData + Tombstone + SyncMark, ConnectionQuery, PagedList), AppSettings (MatgateAccount, CloudSettings), MatgateLibrary
+                        LibraryData + Tombstone + SyncMark, ConnectionQuery, PagedList), AppSettings (MatgateAccount, CloudSettings; the main window WindowX / WindowY / WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it), MatgateLibrary
                         (+ MatgateConnectionDraft),
                         InstallerConfig, BusinessException
   Business/             LibraryService (folders + connections: checks, normalising per protocol, search/filter/sort/pages, tombstones,
@@ -102,7 +102,9 @@ src/ThixGate.Core       (no UI) models, business layer (static classes), infrast
   Platform/             WindowActivation, Windows/ShellLink, Windows/EnvironmentChange
 src/ThixGate            (Avalonia app)
   App / Program         start-up, setup mode, single instance, tray, cloud sync; the end closes the sessions
-  MainWindow            MatTitleBar (open sessions in the middle), the menu LibraryNav (in place of MatNav): the library as a tree with
+  MainWindow            starts where it was (MatWindow.RestorePlacement: off the screens connected now centred in its default size, maximised or full screen again
+                        on the screen where it was – else the primary one – with normal bounds that fit; PlacementChanged → SettingsService.Remember);
+                        MatTitleBar (open sessions in the middle), the menu LibraryNav (in place of MatNav): the library as a tree with
                         Alle Verbindungen (a folder shows its connections), below Zugangsdaten, Matgate | Einstellungen; foot: cloud state,
                         version = About; width at a splitter (remembered), folded a rail. Maximized, its content keeps OffScreenMargin away from the edges (else Windows cuts off the caption buttons and the status bar). Forms on top with a back stack (Zurück/Esc).
                         Ctrl/Cmd+1…4 (2: the folder page), +, , +N, +F, +B
