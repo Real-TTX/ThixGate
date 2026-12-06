@@ -36,6 +36,66 @@ public sealed partial class UiTests
     private static readonly string? ShotFolder = Environment.GetEnvironmentVariable("THIXGATE_SCREENSHOTS");
 
     [AvaloniaFact]
+    public void Anwendung_ins_Tray_minimieren_turned_off_takes_the_tray_icon_away_and_closing_ends_ThixGate()
+    {
+        using var data = new TestData();
+        var icon = new Avalonia.Controls.TrayIcon();
+        Avalonia.Controls.TrayIcon.SetIcons(Application.Current!, [icon]);
+        // not HiddenOnExit: this test counts the ends App would do and keeps its window
+        var window = new MainWindow { Width = 1360, Height = 860 };
+        window.ShowFromTray();
+        Settle(window);
+        var exits = 0;
+        window.ExitRequested += (_, _) => exits++;
+        try
+        {
+            // off by default (ThixGate is an ordinary program): no icon, the X ends ThixGate instead of hiding into a tray that is not there
+            Assert.False(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.False(icon.IsVisible);
+            window.ShowSettings();
+            Settle(window);
+            var page = window.SettingsPage;
+            Assert.False(page.TraySwitch.IsChecked);
+            Assert.Contains("Schließen beendet ThixGate", page.TrayRow.Description);
+            window.Close();
+            Settle(window);
+            Assert.Equal(1, exits);
+            Assert.True(window.IsVisible);
+
+            // turned on in Einstellungen › Allgemein: the icon is there, the X only hides
+            page.TraySwitch.IsChecked = true;
+            Settle(window);
+            Assert.True(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.True(icon.IsVisible);
+            window.Close();
+            Settle(window);
+            Assert.False(window.IsVisible);
+            Assert.Equal(1, exits);
+
+            // off again: the icon goes, the title bar's close ends ThixGate
+            window.ShowFromTray();
+            Settle(window);
+            page.TraySwitch.IsChecked = false;
+            Settle(window);
+            Assert.False(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.False(icon.IsVisible);
+            window.CloseToTrayOrExit();
+            Settle(window);
+            Assert.Equal(2, exits);
+            Assert.True(window.IsVisible);
+        }
+        finally
+        {
+            Avalonia.Controls.TrayIcon.SetIcons(Application.Current!, []);
+            icon.Dispose();
+            window.Hide();
+        }
+    }
+
+    [AvaloniaFact]
     public void Every_page_renders_in_light_and_dark_and_the_keys_switch_the_sections()
     {
         using var data = new TestData();
@@ -304,7 +364,10 @@ public sealed partial class UiTests
         }
 
         var options = Setup.ThixGateSetup.Options().ToDictionary(option => option.Key, option => option.IsOn);
-        Assert.Equal(new Dictionary<string, bool> { ["autostart"] = true, ["shortcut"] = true, ["updates"] = true }, options);
+        Assert.Equal(new Dictionary<string, bool> { ["autostart"] = false, ["tray"] = false, ["shortcut"] = true, ["updates"] = true }, options);
+        Assert.Equal(new InstallChoices(true, false, true, MinimizeToTray: false), Setup.ThixGateSetup.Choices(options));
+        Assert.Equal(["autostart", "tray", "shortcut", "updates"], Setup.ThixGateSetup.Options().Select(option => option.Key));
+        Assert.Equal(TrayBehavior.Title, Setup.ThixGateSetup.Options().Single(option => option.Key == "tray").Title);
     }
 
     [Fact]
@@ -661,7 +724,7 @@ public sealed partial class UiTests
 
         // on the screen: where it was, and a move, a resize and maximising are remembered
         SettingsService.Remember(settings => settings with { WindowX = screen.X + 30, WindowY = screen.Y + 20, WindowWidth = 1000, WindowHeight = 640 });
-        var window = new MainWindow();
+        var window = new MainWindow().HiddenOnExit();
         window.ShowFromTray();
         Settle(window);
         Assert.Equal(new PixelPoint(screen.X + 30, screen.Y + 20), window.Position);
@@ -705,7 +768,7 @@ public sealed partial class UiTests
     private static MainWindow Open(double width = 1360, double height = 860)
     {
         SettingsService.Remember(settings => settings with { WindowWidth = width, WindowHeight = height });
-        var window = new MainWindow { Width = width, Height = height };
+        var window = new MainWindow { Width = width, Height = height }.HiddenOnExit();
         window.ShowFromTray();
         window.Width = width;
         window.Height = height;

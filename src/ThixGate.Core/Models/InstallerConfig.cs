@@ -17,6 +17,12 @@ public sealed record InstallerConfig
     public InstallerSwitch? AutomaticUpdates { get; init; }
 
     /// <summary>
+    /// "Anwendung ins Tray minimieren": on, the icon in the tray (macOS: the menu bar) and closing the window only hides it (macOS: in the
+    /// Dock only while a window is open); off, no tray icon and closing the window ends the app.
+    /// </summary>
+    public InstallerSwitch? MinimizeToTray { get; init; }
+
+    /// <summary>
     /// The command line <c>thixgate-cli</c> on the PATH (Windows: the program folder in the user's PATH; thixgate-cli.exe itself is
     /// always put next to ThixGate.exe when the setup carries it). macOS has no such step (see <c>scripts/package-macos.sh</c>).
     /// </summary>
@@ -52,7 +58,8 @@ public sealed record InstallChoices(
     bool? Autostart = null,
     bool? AutomaticUpdates = null,
     IReadOnlyList<string>? FileTypes = null,
-    bool? CliPath = null)
+    bool? CliPath = null,
+    bool? MinimizeToTray = null)
 {
     /// <summary>These choices where given, <paramref name="fallback"/> where not.</summary>
     public InstallChoices Over(InstallChoices fallback) => new(
@@ -60,7 +67,8 @@ public sealed record InstallChoices(
         Autostart ?? fallback.Autostart,
         AutomaticUpdates ?? fallback.AutomaticUpdates,
         FileTypes ?? fallback.FileTypes,
-        CliPath ?? fallback.CliPath);
+        CliPath ?? fallback.CliPath,
+        MinimizeToTray ?? fallback.MinimizeToTray);
 }
 
 /// <summary>What the command line of the program asks for (SETUP-05).</summary>

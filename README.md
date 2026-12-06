@@ -27,7 +27,7 @@ verbunden wird über Matgate.
 | **ThixCloud** | Ordner, Verbindungen und Zugangsdaten (ohne Passwörter) auf allen Geräten gleich – Anmeldung im Browser oder mit Passwort. Unter „Was abgeglichen wird“ lassen sich „Ordner und Verbindungen“ und „Zugangsdaten“ einzeln abschalten (sie bleiben dann auf diesem Computer, wieder eingeschaltet gleicht alles nach). Nie abgeglichen: Passwörter, eingefügte SSH-Schlüssel, „zuletzt verwendet“, die Matgate-Anmeldung und die Einstellungen. |
 | **Matgate** | Optional: Matgate eintragen und **im Browser anmelden** (Passwort, zweiter Faktor, Single Sign-on wie gewohnt, dann „ThixGate zulassen“). Seine Remote-Desktops, Terminals, Dateien, Websites und Datenbanken, mit denen du dort arbeiten darfst (ohne Passwörter), stehen **direkt im Baum** – mit Matgates Ordnern, ohne sie zu übernehmen: Doppelklick verbindet, rechte Maustaste bearbeitet sie in Matgate; übernehmen in die eigene Bibliothek geht auf Wunsch weiter. Verbunden wird **über Matgate** (auch durch seine Tunnel), mit ThixGates Engine und den Passwörtern von diesem Computer – oder als **Sitzung auf Matgate**, wenn nur Matgate das Passwort kennt oder du nur ansehen darfst: Matgate meldet sich an, das Bild kommt zu ThixGate. Mit den Rechten dazu legst du Verbindungen in Matgate an, änderst und löschst sie (nie mit Passwort). |
 | **Import / Export** | `.rdp`-Dateien und die eigene Bibliothek (`*.thixgate.json`, ohne Passwörter). |
-| **Desktop** | Infobereich / Menüleiste mit Favoriten und zuletzt verwendeten Verbindungen, Autostart, Hell/Dunkel, Updates über das Netz (auf Wunsch vollautomatisch; ein Update aus dem Fenster startet ThixGate danach mit Fenster wieder, eines im Hintergrund im Infobereich), Setup ohne Administratorrechte (Windows), App-Bundle (macOS). |
+| **Desktop** | Infobereich / Menüleiste mit Favoriten und zuletzt verwendeten Verbindungen (mit „Anwendung ins Tray minimieren“), Autostart, Hell/Dunkel, Updates über das Netz (auf Wunsch vollautomatisch; ein Update aus dem Fenster startet ThixGate danach mit Fenster wieder, eines im Hintergrund im Infobereich), Setup ohne Administratorrechte (Windows), App-Bundle (macOS). |
 | **Richtlinien** | `LockConfiguration`, `DisableCloud`, `DisableUpdates`, `DisableMatgate`, `DisableSavedPasswords` – Windows `HKLM\SOFTWARE\Policies\ThixGate`, macOS Profil `info.schmoldt.thixgate`. |
 
 | | |
@@ -43,6 +43,11 @@ verbunden wird über Matgate.
 
 - **Windows:** `ThixGateSetup.exe` aus den [Releases](https://github.com/Real-TTX/ThixGate/releases) – installiert für dein Konto, ohne Administratorrechte.
 - **macOS:** `ThixGate-macOS-arm64.dmg` (Apple Silicon) bzw. `-x64.dmg` (Intel) öffnen und ThixGate in „Programme“ ziehen.
+
+Das Setup fragt nach dem Autostart bei der Anmeldung und nach „Anwendung ins Tray minimieren“, beides ist zunächst aus (Einstellungen › Allgemein ändert beides):
+
+- **„Anwendung ins Tray minimieren“ an:** Das Hauptfenster zu schließen versteckt es nur, offene Sitzungen bleiben. ThixGate läuft im Infobereich beziehungsweise in der Menüleiste weiter (auf dem Mac ohne Symbol im Dock, solange kein Fenster offen ist), mit Favoriten und zuletzt verwendeten Verbindungen. Der Autostart startet es unsichtbar dort. Ganz beenden geht über „Beenden“ im Symbol.
+- **Aus (Standard):** Kein Symbol im Infobereich. Das Hauptfenster zu schließen beendet ThixGate mit allen Sitzungen, und jeder Start, auch der Autostart, öffnet das Fenster.
 
 Kanäle: `main` → Release (`0.1.<build>-<datum>`), `dev` → Nightly (`nightly-<build>-<datum>`); installierte Versionen aktualisieren sich selbst.
 

@@ -25,6 +25,13 @@ public sealed record AppSettings
 {
     public ThemeChoice Theme { get; init; } = ThemeChoice.System;
 
+    /// <summary>
+    /// "Anwendung ins Tray minimieren" (installer.json, Einstellungen › Allgemein): on, the icon in the tray (macOS: the menu bar, in the Dock
+    /// only while a window is open) and closing the main window only hides it; off, no tray icon, closing the main window ends ThixGate (with
+    /// its sessions) and a start in the background shows the window. Off by default: ThixGate is a program you open to connect and close again.
+    /// </summary>
+    public bool MinimizeToTray { get; init; }
+
     // ---- Sessions ----
 
     public OpenSessionIn OpenSessionIn { get; init; } = OpenSessionIn.Tab;

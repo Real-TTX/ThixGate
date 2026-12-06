@@ -39,7 +39,7 @@ public sealed class SessionEndToEndTests
         SettingsService.Update(settings => settings with { ConfirmCloseSession = false, OpenSessionIn = OpenSessionIn.Tab });
         var credential = CredentialService.Save(new StoredCredential { Name = "Test", UserName = "demo" }, "demo-only-pw");
         var connection = LibraryService.SaveConnection(new RemoteConnection { Name = "Testdesktop im Tab", Host = Host, Port = Ports[0], CredentialId = credential.Id });
-        var main = new MainWindow { Width = 1360, Height = 860 };
+        var main = new MainWindow { Width = 1360, Height = 860 }.HiddenOnExit();
         main.ShowFromTray();
         try
         {
@@ -105,7 +105,7 @@ public sealed class SessionEndToEndTests
             await first.ConnectAsync(80, 24, CancellationToken.None);
         }).GetAwaiter().GetResult();
 
-        var main = new MainWindow { Width = 1360, Height = 860 };
+        var main = new MainWindow { Width = 1360, Height = 860 }.HiddenOnExit();
         main.ShowFromTray();
         try
         {

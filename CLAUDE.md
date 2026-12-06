@@ -49,7 +49,8 @@ the app follows MatDesign's rules DESK, TRAY, SETUP.
     Matgate whose connections lead to the test desktop above, with the test passwords stored in Matgate, and whose user may create connections;
     `dotnet run --project external/Matgate/Matgate` with `MATGATE_DATA_DIR`,
     `MATGATE_ADMIN_USER/_PASSWORD`, `ASPNETCORE_URLS=http://127.0.0.1:18200` does).
-  Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`).
+  Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`); a test's main window only hides where closing
+  it would end ThixGate (`TestWindows.HiddenOnExit`).
 - **Snapshots:** `dotnet run --project src/ThixGate -- --snapshot docs/images` draws every window headless (light, dark, 1x) from
   `SampleData` (Core: folders Büro, Kunden › Müller GmbH, Labor; credentials; RDP/VNC/SSH connections; a Matgate; for the snapshots also
   `CreateFilesWebDatabase`: an SMB share, a website, a database) with pinned clock
@@ -75,7 +76,7 @@ src/ThixGate.Core       (no UI) models, business layer (static classes), infrast
   MatCloud/             COPY of MatCloud's contract 1.8.0 (CloudApps.Gate, general sync, sign-in, CloudHandoff)
   Models/               Library (RemoteFolder, RemoteConnection (+ SessionOnMatgate, Url, RootPath, Database), StoredCredential, ConnectionProtocol
                         + ConnectionKind/ConnectionKinds (Screen, Terminal, Files, Web, Database; Matgate's names), ConnectVia, SessionQuality,
-                        LibraryData + Tombstone + SyncMark, ConnectionQuery, PagedList), AppSettings (MatgateAccount, CloudSettings; the main window WindowX / WindowY / WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it), MatgateLibrary
+                        LibraryData + Tombstone + SyncMark, ConnectionQuery, PagedList), AppSettings (MatgateAccount, CloudSettings; MinimizeToTray = "Anwendung ins Tray minimieren", off by default; the main window WindowX / WindowY / WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it), MatgateLibrary
                         (+ MatgateConnectionDraft),
                         InstallerConfig, BusinessException
   Business/             LibraryService (folders + connections: checks, normalising per protocol, search/filter/sort/pages, tombstones,
@@ -93,7 +94,7 @@ src/ThixGate.Core       (no UI) models, business layer (static classes), infrast
                         /app/api/relay/<id>), MatgateScreen (IScreenBackend of a session on Matgate: /app/api/screen/<id>, screen.tiles
                         = BGRX in zlib, acknowledged; keys as screen.input; screen.auth answered to Matgate), CloudSyncService (sign-in,
                         loop push → pull → long poll) - Syncs/SetParts: what goes through the cloud (CloudSettings.SyncLibrary, SyncCredentials; switched on again: LastRevision 0, catch up) + CloudSyncItems (collections folders/connections/credentials), SettingsService,
-                        AccessPolicy, AutostartService, InstallService, InstallerOptions, UpdateService (after an update asked for in the window it comes back with the window: a marker, TakeShowWindowAfterUpdate), MacAppBundle, SampleData
+                        AccessPolicy, AutostartService, InstallService, InstallerOptions (installer.json – embedded, and as "installer" in the update manifest –: desktop shortcut, autostart (off), automatic updates, minimizeToTray (off); --quiet / --update / --configure with --desktop-shortcut / --autostart / --automatic-updates / --cli-path / --minimize-to-tray =yes|no, a wrong value = exit code 2), UpdateService (after an update asked for in the window it comes back with the window: a marker, TakeShowWindowAfterUpdate), MacAppBundle, SampleData
   Terminal/             TerminalBuffer (the xterm emulator: cells, colours, scroll regions, alternate screen, scrollback, replies; no UI), TerminalPalette
   Infrastructure/       LibraryStore (library.json + vault.json, atomic writes, the cloud's pending rows), MatgateStore (matgate/<account>.json), KnownHostsStore (known_hosts.json),
                         LoopbackCallback (the browser comes back to 127.0.0.1), SettingsStore, TokenStore
@@ -101,13 +102,21 @@ src/ThixGate.Core       (no UI) models, business layer (static classes), infrast
                         ProblemReports
   Platform/             WindowActivation, Windows/ShellLink, Windows/EnvironmentChange
 src/ThixGate            (Avalonia app)
-  App / Program         start-up, setup mode, single instance, tray, cloud sync; the end closes the sessions
+  App / Program         start-up, setup mode, single instance, tray, cloud sync; the end closes the sessions; MainWindow.ExitRequested ends it like the
+                        tray's "Beenden"; a start in the background (--autostart, --tray) stays hidden only with MinimizeToTray on
+  TrayBehavior          "Anwendung ins Tray minimieren" (AppSettings.MinimizeToTray, off by default; Title / Description = the words of the setup and
+                        Einstellungen): on, the tray icon is shown and closing the main window only hides it; off, no tray icon (ApplyTrayIcon at start
+                        and on SettingsService.Changed – the TrayIcon object stays, notifications are MatNotification windows) and closing the main
+                        window ends ThixGate with its sessions. macOS: ShowInDock = !MinimizeToTray at start, ApplyDock(windowShown) switches the
+                        activation policy – when on, in the Dock only while a window is shown (the main window, or a session in a window of its own:
+                        SessionHub keeps it there), always when off
   MainWindow            starts where it was (MatWindow.RestorePlacement: off the screens connected now centred in its default size, maximised or full screen again
                         on the screen where it was – else the primary one – with normal bounds that fit; PlacementChanged → SettingsService.Remember);
                         MatTitleBar (open sessions in the middle), the menu LibraryNav (in place of MatNav): the library as a tree with
                         Alle Verbindungen (a folder shows its connections), below Zugangsdaten, Matgate | Einstellungen; foot: cloud state,
                         version = About; width at a splitter (remembered), folded a rail. Maximized, its content keeps OffScreenMargin away from the edges (else Windows cuts off the caption buttons and the status bar). Forms on top with a back stack (Zurück/Esc).
-                        Ctrl/Cmd+1…4 (2: the folder page), +, , +N, +F, +B
+                        Ctrl/Cmd+1…4 (2: the folder page), +, , +N, +F, +B. The X, Alt+F4 and the title bar's close go through CloseToTrayOrExit
+                        (on: hide; off: ExitRequested)
   Pages/                ConnectionsPage + ConnectionForm (Allgemein | Anmeldung | Anzeige | Gateway | Notizen), FolderPages (list + form),
                         CredentialPages (list + form with Verwendung), MatgatePages (list + form: Allgemein | Verbindungen),
                         MatgateConnectionForm (a connection IN Matgate: create/change/delete as Matgate allows), SettingsPage (Allgemein | Sitzungen |
