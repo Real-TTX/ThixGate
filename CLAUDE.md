@@ -49,7 +49,8 @@ the app follows MatDesign's rules DESK, TRAY, SETUP.
     Matgate whose connections lead to the test desktop above, with the test passwords stored in Matgate, and whose user may create connections;
     `dotnet run --project external/Matgate/Matgate` with `MATGATE_DATA_DIR`,
     `MATGATE_ADMIN_USER/_PASSWORD`, `ASPNETCORE_URLS=http://127.0.0.1:18200` does).
-  Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`).
+  Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`); a test's main window only hides where closing
+  it would end ThixGate (`TestWindows.HiddenOnExit`).
 - **Snapshots:** `dotnet run --project src/ThixGate -- --snapshot docs/images` draws every window headless (light, dark, 1x) from
   `SampleData` (Core: folders Büro, Kunden › Müller GmbH, Labor; credentials; RDP/VNC/SSH connections; a Matgate; for the snapshots also
   `CreateFilesWebDatabase`: an SMB share, a website, a database) with pinned clock
