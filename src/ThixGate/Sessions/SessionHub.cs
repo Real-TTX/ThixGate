@@ -126,7 +126,11 @@ public static class SessionHub
     internal static void Ended(SessionView view)
     {
         view.Shutdown();
-        InWindows.Remove(view);
+        if (InWindows.Remove(view) && InWindows.Count == 0 && Main is not { IsVisible: true })
+        {
+            TrayBehavior.ApplyDock(windowShown: false); // the last window of ThixGate closed: out of the Dock again (macOS, in the tray)
+        }
+
         FromTab.Remove(view);
         if (Views.Remove(view))
         {
@@ -255,6 +259,7 @@ public static class SessionHub
     {
         var window = new SessionWindow(view);
         InWindows[view] = window;
+        TrayBehavior.ApplyDock(windowShown: true); // a window of ThixGate is shown: in the Dock (macOS, also with the main window in the tray)
         window.Show();
         Changed?.Invoke(null, EventArgs.Empty);
         return window;

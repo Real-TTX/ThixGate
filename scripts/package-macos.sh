@@ -6,7 +6,8 @@
 #
 # Out: ThixGate-macOS-<arch>.zip and ThixGate-macOS-<arch>.dmg.
 #
-# Runs on macOS (iconutil, codesign, ditto, hdiutil). The app has a window and a Dock icon and keeps a menu bar icon.
+# Runs on macOS (iconutil, codesign, ditto, hdiutil). The app has a window; its Dock and menu bar icons follow "Anwendung ins Tray
+# minimieren" (TrayBehavior: no LSUIElement here – the setting decides at start).
 # Without an Apple Developer ID the app is signed ad hoc (needed on Apple Silicon); Gatekeeper then asks once
 # (right click > Öffnen, or System Settings > Privacy & Security). Catching system keys in a session (Cmd+Tab and the like) may ask for "Bedienungshilfen" access.
 #

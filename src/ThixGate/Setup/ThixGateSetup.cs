@@ -95,7 +95,7 @@ internal static class ThixGateSetup
 
         var finish = isUninstall
             ? MatSetupStep.Finish(UninstalledText(deleteData: false), offersStart: false)
-            : MatSetupStep.Finish($"ThixGate {AppInfo.Version} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.");
+            : MatSetupStep.Finish($"ThixGate {AppInfo.Version} ist installiert. Öffne es über das Startmenü.");
         var version = isUninstall ? installedVersion ?? AppInfo.Version : AppInfo.Version;
         var window = new MatSetupWindow(new MatSetup(AppInfo.ProductName, version, AppInfo.Channel, mode, steps, work)
         {
@@ -118,7 +118,12 @@ internal static class ThixGateSetup
         var config = InstallerOptions.Config;
         if (config.Autostart is { } autostart)
         {
-            yield return MatSetupOption.Autostart("Im Infobereich, ohne Fenster – damit Zeitpläne laufen") with { IsOn = autostart.Default };
+            yield return MatSetupOption.Autostart("Mit „Anwendung ins Tray minimieren“ im Infobereich, sonst mit Fenster") with { IsOn = autostart.Default };
+        }
+
+        if (config.MinimizeToTray is { } tray)
+        {
+            yield return new MatSetupOption("tray", TrayBehavior.Title, TrayBehavior.Description, tray.Default);
         }
 
         if (config.DesktopShortcut is { } shortcut)
@@ -145,7 +150,8 @@ internal static class ThixGateSetup
         options.TryGetValue("shortcut", out var shortcut) ? shortcut : null,
         options.TryGetValue("autostart", out var autostart) ? autostart : null,
         options.TryGetValue("updates", out var updates) ? updates : null,
-        CliPath: options.TryGetValue(CliOptionKey, out var cliPath) ? cliPath : null);
+        CliPath: options.TryGetValue(CliOptionKey, out var cliPath) ? cliPath : null,
+        MinimizeToTray: options.TryGetValue("tray", out var tray) ? tray : null);
 
     /// <summary>The key of the switch "thixgate-cli on the PATH" in the Options step.</summary>
     internal const string CliOptionKey = "cli";
