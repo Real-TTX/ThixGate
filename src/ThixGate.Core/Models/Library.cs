@@ -20,6 +20,9 @@ public enum ConnectionProtocol
     MsSql = 8,
     MySql = 9,
     Postgres = 10,
+
+    /// <summary>A computer behind a desk server (Desk-API v1): its Desk-ID on an account (Matgate, MatDesk, MatRemote).</summary>
+    Desk = 11,
 }
 
 /// <summary>What kind of session a protocol opens.</summary>
@@ -53,6 +56,9 @@ public static class ConnectionKinds
     };
 
     public static bool IsScreen(this ConnectionProtocol protocol) => protocol.KindOf() == ConnectionKind.Screen;
+
+    /// <summary>A computer behind a desk server (shown like a remote desktop): no login, no gateway - its Desk-ID and desk account decide.</summary>
+    public static bool IsDesk(this ConnectionProtocol protocol) => protocol == ConnectionProtocol.Desk;
 
     /// <summary>Matgate's name of the protocol in its app API ("rdp", "sftp", "website", "mssql", …).</summary>
     public static string MatgateName(this ConnectionProtocol protocol) => protocol == ConnectionProtocol.Web ? "website" : protocol.ToString().ToLowerInvariant();
@@ -222,6 +228,21 @@ public sealed record RemoteConnection
     /// engine going through the relay - for a connection whose password only Matgate knows, or that the user may only watch.
     /// </summary>
     public bool SessionOnMatgate { get; init; }
+
+    // ---- Desk ----
+
+    /// <summary>
+    /// A <see cref="ConnectionProtocol.Desk"/> connection: the desk account (<see cref="DeskAccount.Id"/>) the Desk-ID (<see cref="Host"/>,
+    /// nine digits) lives on - "Desk-ID @ Konto". An account is per computer (unknown here: the connection says so when opened).
+    /// </summary>
+    public Guid? DeskAccountId { get; init; }
+
+    /// <summary>
+    /// The address of that desk server (<see cref="DeskAccount.ServerUrl"/>), kept with the connection because an account is per computer and its id
+    /// means nothing on another one: through the cloud the connection finds the account of the computer it arrives on by this address
+    /// (<c>DeskServers.Resolve</c>).
+    /// </summary>
+    public string DeskServerUrl { get; init; } = "";
 
     // ---- Kept by the app ----
 

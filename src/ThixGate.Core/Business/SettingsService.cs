@@ -27,7 +27,7 @@ public static class SettingsService
     {
         AccessPolicy.EnsureConfigurationEditable();
         var current = SettingsStore.Read();
-        var next = change(current) with { Cloud = current.Cloud, MatgateAccounts = current.MatgateAccounts };
+        var next = change(current) with { Cloud = current.Cloud, MatgateAccounts = current.MatgateAccounts, DeskAccounts = current.DeskAccounts };
         Validate(next);
         return Save(_ => next);
     }
@@ -61,6 +61,9 @@ public static class SettingsService
     /// <summary>The Matgate accounts (only <see cref="MatgateService"/>, after its checks).</summary>
     internal static AppSettings UpdateMatgateAccounts(Func<IReadOnlyList<MatgateAccount>, IReadOnlyList<MatgateAccount>> change) =>
         Save(settings => settings with { MatgateAccounts = change(settings.MatgateAccounts) });
+
+    internal static AppSettings UpdateDeskAccounts(Func<IReadOnlyList<DeskAccount>, IReadOnlyList<DeskAccount>> change) =>
+        Save(settings => settings with { DeskAccounts = change(settings.DeskAccounts) });
 
     private static AppSettings Save(Func<AppSettings, AppSettings> change)
     {

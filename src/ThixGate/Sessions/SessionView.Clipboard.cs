@@ -42,7 +42,8 @@ public sealed partial class SessionView
     /// </summary>
     private async Task<bool> SyncClipboardAsync(bool paste)
     {
-        if (!_isConnected || !IsScreen || _backend is not { } backend || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard
+        // A desk session has no clipboard yet (the desk socket carries none; plan step 9.2): nothing is synced and Ctrl+V stays the key.
+        if (!_isConnected || !IsScreen || IsDesk || _backend is not { } backend || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard
             || Interlocked.Exchange(ref _clipSyncing, 1) == 1)
         {
             return false;

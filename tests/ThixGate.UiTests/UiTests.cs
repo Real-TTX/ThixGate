@@ -65,6 +65,11 @@ public sealed partial class UiTests
             Assert.Equal(1, Assert.IsType<MatgatePage>(window.CurrentPage).List.ItemCount);
             Save(window, $"matgate-{theme}");
 
+            window.KeyPressQwerty(PhysicalKey.Digit5, CommandModifier);
+            Settle(window);
+            Assert.Equal(0, Assert.IsType<DeskPage>(window.CurrentPage).List.ItemCount);
+            Save(window, $"desk-{theme}");
+
             window.KeyPressQwerty(PhysicalKey.Comma, CommandModifier);
             Settle(window);
             Assert.IsType<SettingsPage>(window.CurrentPage);
@@ -392,7 +397,7 @@ public sealed partial class UiTests
         var tree = window.LibraryTree;
         Assert.True(tree.IsVisible);
         Assert.True(window.Menu.ConnectionsItem.IsCurrent);
-        Assert.Equal(["Zugangsdaten", "Matgate"], window.Menu.Items.Select(item => item.Label));
+        Assert.Equal(["Zugangsdaten", "Matgate", "Desk"], window.Menu.Items.Select(item => item.Label));
         string[] Names() => [.. tree.Rows.Select(row => row.Name)];
         Assert.Equal(["Büro", "Kunden", "Labor", "Matgate Büro"], Names());
 

@@ -47,7 +47,7 @@ internal static class Snapshot
         "setup-welcome", "setup-options", "setup-progress", "setup-finish", "setup-update", "setup-uninstall",
         "main-connections",
         .. ConnectionTabs.Select(tab => $"main-connection-form-{tab}"),
-        "main-folders", "main-folder-form", "main-credentials", "main-credential-form", "main-matgate", "main-matgate-form", "main-matgate-connections", "main-matgate-connection-form",
+        "main-folders", "main-folder-form", "main-credentials", "main-credential-form", "main-matgate", "main-matgate-form", "main-matgate-connections", "main-matgate-connection-form", "main-desk", "main-desk-form",
         .. SettingsTabs.Select(tab => $"main-settings-{tab}"),
         "main-about", "main-folded", "toast",
     ];
@@ -130,6 +130,7 @@ internal static class Snapshot
             SettingsStore.Reset();
             SampleData.Create();
             SampleData.CreateFilesWebDatabase();
+            SampleData.CreateDesk();
             foreach (var theme in Themes)
             {
                 Application.Current.RequestedThemeVariant = theme == "dark" ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -255,6 +256,14 @@ internal static class Snapshot
         window.ShowMatgateConnectionForm(SampleData.MatgateAccountId, SampleData.MatgateSqlId);
         Settle(window);
         Save(window, folder, $"main-matgate-connection-form-{theme}.png", report);
+        window.GoBack();
+
+        window.ShowDesk();
+        Settle(window);
+        Save(window, folder, $"main-desk-{theme}.png", report);
+        window.ShowDeskForm(SampleData.DeskAccountId);
+        Settle(window);
+        Save(window, folder, $"main-desk-form-{theme}.png", report);
         window.GoBack();
 
         // Einstellungen, every tab: ThixCloud with the address typed

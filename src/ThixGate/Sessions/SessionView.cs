@@ -81,7 +81,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
             _backend?.SecureAttention();
             _surface.Focus();
         };
-        _secureAttention.IsVisible = connection.Protocol == ConnectionProtocol.Rdp;
+        _secureAttention.IsVisible = connection.Protocol is ConnectionProtocol.Rdp or ConnectionProtocol.Desk;
         _fullScreen.Click += (_, _) => ToggleFullScreen();
         _dock.Click += (_, _) => DockRequested?.Invoke(this, EventArgs.Empty);
         _disconnect.Click += (_, _) => Stop("Getrennt.");
@@ -137,7 +137,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         }
 
         // What only a remote desktop has: Anzeige, Ton.
-        _display.IsVisible = IsScreen;
+        _display.IsVisible = IsScreen && !IsDesk;
         _sound.IsVisible = _sound.IsVisible && IsScreen;
 
         var root = new DockPanel();
@@ -342,7 +342,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         {
             // Over several monitors of this computer when the connection (or the settings) say so - the window spans them (SessionHub).
             var monitors = await Dispatcher.UIThread.InvokeAsync(() => SessionDisplay.MonitorsFor(_connection, SessionHub.AvailableMonitors()));
-            backend = await SessionTargets.BackendAsync(_connection, login, _wantedWidth, _wantedHeight, this, token, monitors);
+            backend = await SessionTargets.BackendAsync(_connection, login, _wantedWidth, _wantedHeight, this, token, monitors, IsDesk ? DeskCallbacks() : null);
             _backend = backend;
             await backend.ConnectAsync(token);
             LibraryService.MarkUsed(_connection.Id);
@@ -363,6 +363,16 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         }
         catch (OperationCanceledException)
         {
+            if (IsDesk && !token.IsCancellationRequested)
+            {
+                // The user gave up at the password question.
+                Ui.Post(() => Ended("Abgebrochen."));
+            }
+        }
+        catch (DeskDeniedException exception)
+        {
+            Log.Info($"Desk session {_connection.Id}: denied ({exception.Reason}).");
+            Ui.Post(() => Denied(exception));
         }
         catch (Exception exception) when (exception is ScreenException or BusinessException or IOException or System.Net.Sockets.SocketException
                                               or System.Security.Authentication.AuthenticationException or InvalidOperationException)

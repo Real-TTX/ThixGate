@@ -185,6 +185,50 @@ public sealed class SyncTests : IDisposable
         Assert.Throws<BusinessException>(() => MatgateService.Save(new MatgateAccount { Name = "x", ServerUrl = "https://x" }));
     }
 
+    [Fact]
+    public async Task A_desk_connection_finds_the_desk_account_of_the_computer_it_arrives_on_by_the_server_address()
+    {
+        const string url = "https://desk.example.test";
+        var annaAccount = new DeskAccount { Id = Guid.NewGuid(), Name = "Support", ServerUrl = url, Kind = "matgate", DeviceId = Guid.NewGuid() };
+        var laptopAccount = new DeskAccount { Id = Guid.NewGuid(), Name = "Support (Laptop)", ServerUrl = url + "/", Kind = "matgate", DeviceId = Guid.NewGuid() };
+
+        _anna.Use();
+        SettingsService.UpdateDeskAccounts(list => [.. list, annaAccount]);
+        var made = LibraryService.SaveConnection(new RemoteConnection { Name = "Kasse", Protocol = ConnectionProtocol.Desk, Host = "482 915 307", DeskAccountId = annaAccount.Id });
+        Assert.Equal(url, made.DeskServerUrl);
+        await _anna.ConnectAsync();
+        await _anna.SyncAsync();
+
+        // The laptop has no desk account yet: the connection comes as it is, opens with a message naming the server, and a note can still be saved.
+        await _laptop.ConnectAsync();
+        await _laptop.SyncAsync();
+        _laptop.Use();
+        var arrived = LibraryService.FindConnection(made.Id)!;
+        Assert.Equal((annaAccount.Id, url), (arrived.DeskAccountId, arrived.DeskServerUrl));
+        var noAccount = Assert.Throws<BusinessException>(() => DeskServers.RequireSignedIn(arrived.DeskAccountId, arrived.DeskServerUrl));
+        Assert.Contains(url, noAccount.Message, StringComparison.Ordinal);
+        var noted = LibraryService.SaveConnection(arrived with { Notes = "Kasse im Laden" });
+        Assert.Equal((annaAccount.Id, url), (noted.DeskAccountId, noted.DeskServerUrl));
+        await _laptop.SyncAsync();
+
+        // Once the laptop has its own account on that server, the connection is its account's: by the address, whatever the ids.
+        _laptop.Use();
+        SettingsService.UpdateDeskAccounts(list => [.. list, laptopAccount]);
+        Assert.Equal(laptopAccount.Id, DeskServers.Resolve(arrived.DeskAccountId, arrived.DeskServerUrl)!.Id);
+        var chosen = LibraryService.SaveConnection(LibraryService.FindConnection(made.Id)! with { Notes = "Kasse 2", DeskAccountId = laptopAccount.Id });
+        Assert.Equal(laptopAccount.Id, chosen.DeskAccountId);
+        await _laptop.SyncAsync();
+
+        // Back on Anna's computer the connection is still hers: the laptop's account id means nothing there.
+        _anna.Use();
+        await _anna.SyncAsync();
+        _anna.Use();
+        var back = LibraryService.FindConnection(made.Id)!;
+        Assert.Equal("Kasse 2", back.Notes);
+        Assert.Equal((annaAccount.Id, url), (back.DeskAccountId, back.DeskServerUrl));
+        Assert.Equal(annaAccount.Id, DeskServers.Resolve(back.DeskAccountId, back.DeskServerUrl)!.Id);
+    }
+
     private sealed class Answer(string body) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

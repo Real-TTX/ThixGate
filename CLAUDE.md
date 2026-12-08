@@ -12,7 +12,7 @@ Mat.Remote/Database), websites in the system's browser engine (WebView2 on Windo
 means the same in both and an engine fix lands once. ThixGate is the **on-premise** alternative: it needs no Matgate. Optional:
 **ThixCloud** (MatCloud, sibling repository `../MatCloud`, app id `gate`, general sync) keeps folders, connections and credentials –
 never a password – the same on every device; **Matgate** accounts (app API of Matgate 0.58+: sign-in in the browser, its library, connecting through its relay or as a session on Matgate, writing connections back; see
-`docs/thixgate-plan.md` in Matgate). UI language German; code, comments and identifiers English.
+`docs/thixgate-plan.md` in Matgate); **Desk servers** (Matgate 0.66+, MatDesk, MatRemote - everything that speaks the Desk-API v1, found by `/app/api/desk/info`) for the connection type **Desk** (Desk-ID @ account: a computer that shares its screen with a supporter - QuickDesk, ThixDesk "share this PC", an agent in desk mode - shown in the same viewer as a remote desktop, with the handshake of the Desk-API: password, question at the other computer; Matgate's `docs/thixdesk-plan.md`, step 9.4). UI language German; code, comments and identifiers English.
 
 Stack: **.NET 10**, C#, **Avalonia 11.3** with **MatDesktop** (the desktop toolkit of MatDesign, a COPY in `src/ThixGate/MatDesktop/`),
 xUnit (+ Avalonia.Headless). The scaffolding (setup, updates, autostart, tray, self test, snapshots, CI) comes from ThixSync / ThixTunnel;
@@ -49,10 +49,13 @@ the app follows MatDesign's rules DESK, TRAY, SETUP.
     Matgate whose connections lead to the test desktop above, with the test passwords stored in Matgate, and whose user may create connections;
     `dotnet run --project external/Matgate/Matgate` with `MATGATE_DATA_DIR`,
     `MATGATE_ADMIN_USER/_PASSWORD`, `ASPNETCORE_URLS=http://127.0.0.1:18200` does).
+  - `DeskEndToEndTests` (opt-in): the connection type Desk against a real Matgate and real agents in desk mode (`matgate-agent desk --server <address>` with
+    `MATGATE_AGENT_SCREEN_TEST=1` and a console that answers y; a second one that answers n). `THIXGATE_E2E_DESK`, `_DESK_USER`, `_DESK_PASSWORD`, `_HOST_ID`,
+    `_HOST_PASSWORD`, optional `_DECLINE_ID`, `_DECLINE_PASSWORD`, `_SEND_INPUT=1` (only for a host in test mode). Matgate and agent are started natively (`dotnet`), no Docker.
   Tests never touch real data, the Keychain, the registry or LaunchAgents (`TestData`).
 - **Snapshots:** `dotnet run --project src/ThixGate -- --snapshot docs/images` draws every window headless (light, dark, 1x) from
   `SampleData` (Core: folders Büro, Kunden › Müller GmbH, Labor; credentials; RDP/VNC/SSH connections; a Matgate; for the snapshots also
-  `CreateFilesWebDatabase`: an SMB share, a website, a database) with pinned clock
+  `CreateFilesWebDatabase`: an SMB share, a website, a database; `CreateDesk`: a desk server and a Desk connection) with pinned clock
   12.11.2026 14:32, version 1.0.0, computer ANNA-PC. A new page: add it to `Snapshot.cs` (and `FileNames`).
 - `ThixGate.exe --self-test <report>` checks the published (trimmed) program; CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/ThixGate.Core/MatCloud/`) is a COPY: change it in MatCloud, copy it with
@@ -68,12 +71,12 @@ the app follows MatDesign's rules DESK, TRAY, SETUP.
 ## Map
 
 ```
-external/Matgate        submodule: Matgate; ThixGate uses only Mat.Remote/ (RDP, VNC, sound, clipboard, H.264; ScreenLocal: monitors, drives,
+external/Matgate        submodule: Matgate; ThixGate uses only Mat.Remote.Contracts/ (Desk-API v1: DeskApi, DeskInfo, DeskOps, ScreenTiles) and Mat.Remote/ (RDP, VNC, sound, clipboard, H.264; ScreenLocal: monitors, drives,
                         files by path, IScreenMeter + TcpRoundTrip; Files/ RemoteFiles + FileOperations
                         for SFTP/FTP/SMB/WebDAV; Database/ DatabaseGateway for SQL Server/MySQL/PostgreSQL – no ASP.NET)
 src/ThixGate.Core       (no UI) models, business layer (static classes), infrastructure
   MatCloud/             COPY of MatCloud's contract 1.8.0 (CloudApps.Gate, general sync, sign-in, CloudHandoff)
-  Models/               Library (RemoteFolder, RemoteConnection (+ SessionOnMatgate, Url, RootPath, Database), StoredCredential, ConnectionProtocol
+  Models/               DeskAccount (a desk server of this computer: Desk-API v1, token in the vault), Library (RemoteFolder, RemoteConnection (+ SessionOnMatgate, DeskAccountId, DeskServerUrl, Url, RootPath, Database), StoredCredential, ConnectionProtocol
                         + ConnectionKind/ConnectionKinds (Screen, Terminal, Files, Web, Database; Matgate's names), ConnectVia, SessionQuality,
                         LibraryData + Tombstone + SyncMark, ConnectionQuery, PagedList), AppSettings (MatgateAccount, CloudSettings; the main window WindowX / WindowY / WindowWidth / WindowHeight / WindowMode – MatDesktop's MatWindowPlacement, only SettingsService.Remember writes it), MatgateLibrary
                         (+ MatgateConnectionDraft),
@@ -88,16 +91,16 @@ src/ThixGate.Core       (no UI) models, business layer (static classes), infrast
                         Matgate through the relay: DialHost/DialPort), DatabaseSession (DatabaseGateway with ThixGate's login), QueryHistory
                         (query-history.json), WebSites (data folder per connection, Basic / Proxmox sign-in) + WebRelayProxy (127.0.0.1
                         proxy: the site through the relay, the rest direct), SshLauncher (the system terminal when the settings say so, no password on a command line), TransferService
-                        (*.thixgate.json without passwords, *.rdp), MatgateService (accounts, /health, browser sign-in to /app/authorize,
+                        (*.thixgate.json without passwords, *.rdp; a Desk connection of another computer is not imported without its account), AppSignIn (the browser sign-in with PKCE of both MatgateService and DeskServers), DeskServers (the desk accounts: /app/api/desk/info, sign-in as `client_id=thixdesk` - the Desk-API takes no other app's token -, token in the vault; policy DisableMatgate covers it), MatgateService (accounts, /health, browser sign-in to /app/authorize,
                         library copy, take-over, writing back /app/api/connections), MatgateRelay (127.0.0.1 port → WebSocket
                         /app/api/relay/<id>), MatgateScreen (IScreenBackend of a session on Matgate: /app/api/screen/<id>, screen.tiles
-                        = BGRX in zlib, acknowledged; keys as screen.input; screen.auth answered to Matgate), CloudSyncService (sign-in,
+                        = BGRX in zlib, acknowledged; keys as screen.input; screen.auth answered to Matgate); MatgateScreen.Desk.cs: its DESK MODE for a Desk connection, /app/api/desk/<id>/screen?picture=tiles - the same wire and tiles (ScreenTiles.Unpack of Mat.Remote.Contracts) plus the handshake desk.hello / desk.auth / desk.password / desk.accepted / desk.denied (DeskPhase, DeskScreenCallbacks, DeskDeniedException); no sound, clipboard, resize or quality there (plan step 9.2, the other computer shows its own size; the session view offers none of them and the full-screen menu neither "Anzeige" nor sound; Strg+Alt+Entf yes); the password question closes when the session ends, CloudSyncService (sign-in,
                         loop push → pull → long poll) - Syncs/SetParts: what goes through the cloud (CloudSettings.SyncLibrary, SyncCredentials; switched on again: LastRevision 0, catch up) + CloudSyncItems (collections folders/connections/credentials), SettingsService,
                         AccessPolicy, AutostartService, InstallService, InstallerOptions, UpdateService (after an update asked for in the window it comes back with the window: a marker, TakeShowWindowAfterUpdate), MacAppBundle, SampleData
   Terminal/             TerminalBuffer (the xterm emulator: cells, colours, scroll regions, alternate screen, scrollback, replies; no UI), TerminalPalette
   Infrastructure/       LibraryStore (library.json + vault.json, atomic writes, the cloud's pending rows), MatgateStore (matgate/<account>.json), KnownHostsStore (known_hosts.json),
                         LoopbackCallback (the browser comes back to 127.0.0.1), SettingsStore, TokenStore
-                        (DPAPI / Keychain, per SecretKind: Cloud, Vault, Matgate), CloudClient, AppPaths, AppInfo, AppClock, Log,
+                        (DPAPI / Keychain, per SecretKind: Cloud, Vault, Matgate, Desk), CloudClient, AppPaths, AppInfo, AppClock, Log,
                         ProblemReports
   Platform/             WindowActivation, Windows/ShellLink, Windows/EnvironmentChange
 src/ThixGate            (Avalonia app)
@@ -105,11 +108,11 @@ src/ThixGate            (Avalonia app)
   MainWindow            starts where it was (MatWindow.RestorePlacement: off the screens connected now centred in its default size, maximised or full screen again
                         on the screen where it was – else the primary one – with normal bounds that fit; PlacementChanged → SettingsService.Remember);
                         MatTitleBar (open sessions in the middle), the menu LibraryNav (in place of MatNav): the library as a tree with
-                        Alle Verbindungen (a folder shows its connections), below Zugangsdaten, Matgate | Einstellungen; foot: cloud state,
+                        Alle Verbindungen (a folder shows its connections), below Zugangsdaten, Matgate, Desk | Einstellungen; foot: cloud state,
                         version = About; width at a splitter (remembered), folded a rail. Maximized, its content keeps OffScreenMargin away from the edges (else Windows cuts off the caption buttons and the status bar). Forms on top with a back stack (Zurück/Esc).
-                        Ctrl/Cmd+1…4 (2: the folder page), +, , +N, +F, +B
+                        Ctrl/Cmd+1…5 (2: the folder page), +, , +N, +F, +B
   Pages/                ConnectionsPage + ConnectionForm (Allgemein | Anmeldung | Anzeige | Gateway | Notizen), FolderPages (list + form),
-                        CredentialPages (list + form with Verwendung), MatgatePages (list + form: Allgemein | Verbindungen),
+                        CredentialPages (list + form with Verwendung), MatgatePages (list + form: Allgemein | Verbindungen), DeskPages (the desk servers: list + form, sign-in in the browser),
                         MatgateConnectionForm (a connection IN Matgate: create/change/delete as Matgate allows), SettingsPage (Allgemein | Sitzungen |
                         ThixCloud | Updates | Erweitert), AboutPage
   Sessions/             TerminalView (draws a TerminalBuffer, keys via TerminalKeys, selection, clipboard, mouse reports) for SSH in a SessionView;
@@ -122,13 +125,13 @@ src/ThixGate            (Avalonia app)
                         the picture); über Matgate the latency in two legs - to Matgate (relay or socket) and Matgate → host (MatgateRelay.HostRoundTripAsync, screen.stats hostRtt), .Display "Anzeige" (size, quality - live über Matgate, else at the next connect -, sound) and
                         the way it goes, .FullScreen the connection bar as in Microsoft's Windows App (flush at the top edge,
                         menu + name + Minimieren/Vollbild beenden/Trennen; hidden until the pointer rests at the edge or touches the grip - the pointer is followed in the whole window, the bar stays while it is on or just below it - or always); AudioPlayer plays the sound:
-                        waveOut on Windows, AudioQueue on macOS), SessionMessages (the engine's English errors in German), the message and "Neu verbinden" as a card in the middle of the picture; SessionHub (where a session is: a tab right of the menu (default, like Royal TS) or a
+                        waveOut on Windows, AudioQueue on macOS); SessionView.Desk: a Desk session's states ("Verbinde", "Kennwort", "Warte auf Bestätigung am anderen PC", "Abgelehnt") - the viewer is the same, SessionMessages (the engine's English errors in German), the message and "Neu verbinden" as a card in the middle of the picture; SessionHub (where a session is: a tab right of the menu (default, like Royal TS) or a
                         SessionWindow; Abdocken/Andocken moves it without ending it - the window it leaves lays out first, else Avalonia throws "wrong LayoutManager"; full screen = a window, from a tab back into its tab when it ends; minimized it stays full screen and comes back so - on Windows minimized natively (Avalonia leaves full screen first) and put on its monitor again (WindowActivation.Minimize/Place); over several monitors = a
                         frameless window spanning them in pixels, again when the scaling changes, the bar in the middle of the main monitor; one chosen monitor = the system's full screen on it; SessionWindow.Span), KeyMap (PhysicalKey → scancode for RDP, keysym for VNC), SessionLauncher, NullScreenHost
   Controls/             ONE code base per control: LibraryNav (the menu) + ConnectionTree (the library as folders and connections, LibraryService.Tree),
                         ListLayout<T> (THE list page), EditLayout (THE create/update page), ListToolbar,
                         Pager, ActionBar, FormFields, FormErrors, InfoBar, IconLabel, StatePill/EmptyState, DataTable, Formats, Protocols
-  Dialogs/ Setup/ Tray/ ConfirmDialog, PromptDialog, SignInDialog, ProblemReportDialog; ThixGateSetup (Windows); TrayIcon (favourites + recent to connect)
+  Dialogs/ Setup/ Tray/ ConfirmDialog, PromptDialog, SignInDialog, PasswordDialog (the session password of another computer, Desk), ProblemReportDialog; ThixGateSetup (Windows); TrayIcon (favourites + recent to connect)
 tests/ThixGate.Tests    core, sync, platform
 tests/ThixGate.UiTests  the UI headless, the end-to-end sessions (opt-in)
 ```
@@ -139,13 +142,15 @@ tests/ThixGate.UiTests  the UI headless, the end-to-end sessions (opt-in)
 - **Business layer = static classes.** The UI never touches LibraryStore, files, registry or HTTP; validation **and permission checks**
   (AccessPolicy: LockConfiguration, DisableCloud, DisableUpdates, DisableMatgate, DisableSavedPasswords) live in the business layer.
   Errors are `BusinessException(message, field)`; forms show them at the field (`EditLayout.Run`).
-- **Secrets:** a password (and a pasted SSH key, SshKeys) lives only in the vault (TokenStore: Windows DPAPI value in vault.json, macOS Keychain). Never in library.json,
+- **Secrets:** a password (and a pasted SSH key, SshKeys) lives only in the vault (TokenStore: Windows DPAPI value in vault.json, macOS Keychain; kinds Cloud, Vault, Matgate, Desk). Never in library.json,
   an export, the cloud, a log or a command line. The cloud gets `HasPassword = false`; "is a password here" is per computer.
 - **Sync rules:** general sync of MatCloud, app `gate`; last writer wins by UpdateDate; deletions are tombstones until the cloud has them;
   "last used" stays per computer; a Matgate account is per computer (unknown here → the connection goes direct). "Über Matgate" names
   the account AND the connection in that Matgate (`MatgateConnectionId`): the relay opens only host and port of a Matgate connection.
   The Matgate token and library copy never sync; Matgate never gets a password from ThixGate (writing back sends what a connection is;
   a session on Matgate signs in with Matgate's login - only what the user types when Matgate asks goes there, and is not kept here).
+  A desk account is per computer too: a Desk connection carries the account id AND the server address (DeskServerUrl), and finds this computer's account by the address (DeskServers.Resolve; the cloud, import and opening all use it; one that has no account here says so when opened and can still be edited); the session password of another computer
+  is typed per session, checked by that computer, never kept here; the person at the other computer is always asked.
 - **Engine:** never fork Mat.Remote here – a change goes to Matgate first ("Matgate first") and arrives by moving the submodule.
 - **UI rules (the owner's):** CRUD = list page (`ListLayout`) + create/update page with delete (`EditLayout`); toolbar above lists
   (search, filter, sort); pager below the list; actions below, left-aligned, positive to negative, delete with a gap; the right mouse button on a list row offers the same actions as a menu (ActionBar.ServeAsMenuOf); buttons in one row

@@ -108,12 +108,25 @@ public static class TransferService
         var knownCredentials = CredentialService.List().Select(credential => credential.Id).ToHashSet();
         var knownFolders = LibraryService.Folders().Select(folder => folder.Id).ToHashSet();
         var accounts = SettingsService.Get().MatgateAccounts.Select(account => account.Id).ToHashSet();
-        foreach (var connection in file.Connections ?? [])
+        foreach (var listed in file.Connections ?? [])
         {
+            var connection = listed;
             if (data.Connections.Any(existing => existing.Id == connection.Id))
             {
                 skipped++;
                 continue;
+            }
+
+            // A desk account is an account of a computer: a Desk connection of another computer has no account here, and cannot be kept without one.
+            if (connection.Protocol.IsDesk())
+            {
+                if (DeskServers.Resolve(connection.DeskAccountId, connection.DeskServerUrl) is not { } deskAccount)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                connection = connection with { DeskAccountId = deskAccount.Id };
             }
 
             var viaMatgate = connection.Via == ConnectVia.Matgate && connection.MatgateAccountId is { } account && accounts.Contains(account)

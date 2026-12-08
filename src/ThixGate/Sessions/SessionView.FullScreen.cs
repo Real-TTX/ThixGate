@@ -137,7 +137,7 @@ public sealed partial class SessionView
         StateChanged += (_, _) => dot.Use(Avalonia.Controls.Shapes.Shape.FillProperty, _isConnected ? "Mat.Success" : "Mat.TextFaint");
         var title = new TextBlock { Text = _connection.Name, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold, MaxWidth = 260, TextTrimming = TextTrimming.CharacterEllipsis };
         title.Use(TextBlock.ForegroundProperty, "Mat.Text");
-        var route = new TextBlock { Text = _connection.Via == ConnectVia.Direct ? "Direkt" : _connection.SessionOnMatgate ? "Sitzung auf Matgate" : "Über Matgate", VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+        var route = new TextBlock { Text = IsDesk ? "Desk" : _connection.Via == ConnectVia.Direct ? "Direkt" : _connection.SessionOnMatgate ? "Sitzung auf Matgate" : "Über Matgate", VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
         route.Use(TextBlock.ForegroundProperty, "Mat.TextMuted");
         ToolTip.SetTip(route, RouteText());
 
@@ -225,7 +225,7 @@ public sealed partial class SessionView
         information.Click += (_, _) => ShowFromBar(_status.Flyout);
         menu.Items.Add(information);
 
-        if (IsScreenKind)
+        if (IsScreenKind && !IsDesk)
         {
             var display = new MenuItem { Header = "Anzeige …", Icon = new IconLabel { Icon = "sliders" } };
             display.Click += (_, _) => ShowFromBar(_display.Flyout);
@@ -237,6 +237,10 @@ public sealed partial class SessionView
             _soundItem.Icon = new IconLabel { Icon = "bell" };
             _soundItem.Click += (_, _) => SetSound(!_soundOn);
             menu.Items.Add(_soundItem);
+        }
+
+        if (_connection.Protocol is ConnectionProtocol.Rdp or ConnectionProtocol.Desk)
+        {
             var secureAttention = new MenuItem { Header = "Strg+Alt+Entf senden", Icon = new IconLabel { Icon = "keyboard" } };
             secureAttention.Click += (_, _) =>
             {

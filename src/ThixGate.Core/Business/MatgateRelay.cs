@@ -149,6 +149,33 @@ public static class MatgateRelay
     // A WebSocket to Matgate's app API with the device token (the relay, and the session on Matgate: MatgateScreen); refusals as messages.
     internal static async Task<WebSocket> ConnectAsync(Uri uri, string token, MatgateAccount account, CancellationToken cancellationToken)
     {
+        try
+        {
+            return await OpenSocketAsync(uri, token, cancellationToken);
+        }
+        catch (SocketRefusedException refused)
+        {
+            var status = refused.Status;
+            Log.Warning($"Relay over Matgate {account.Id}: {(int)status} {refused.Message}");
+            throw new BusinessException(status switch
+            {
+                HttpStatusCode.Unauthorized => $"Dieser Computer ist bei „{account.Name}“ nicht mehr angemeldet – bitte neu anmelden (Matgate › Anmelden).",
+                HttpStatusCode.NotFound => $"Diese Verbindung gibt es in „{account.Name}“ nicht (mehr), oder du darfst dich nicht mit ihr verbinden.",
+                HttpStatusCode.BadGateway => $"„{account.Name}“ erreicht den Host dieser Verbindung nicht.",
+                HttpStatusCode.TooManyRequests => $"„{account.Name}“ nimmt gerade keine weitere Verbindung an – bitte gleich noch einmal.",
+                0 => $"„{account.Name}“ ist unter {account.ServerUrl} nicht erreichbar.",
+                _ => $"„{account.Name}“ hat die Verbindung abgelehnt ({(int)status}).",
+            });
+        }
+    }
+
+    /// <summary>
+    /// A WebSocket to a server of the Matgate family with the device token, on a TCP connection of its own that is kept (the round trip of a
+    /// session: <see cref="RoundTripOf"/>). Shared by the relay, the session on Matgate and the Desk sessions; a refusal is a
+    /// <see cref="SocketRefusedException"/> with the server's HTTP status (0: not reachable) - each caller words it for its case.
+    /// </summary>
+    internal static async Task<WebSocket> OpenSocketAsync(Uri uri, string token, CancellationToken cancellationToken)
+    {
         if (ConnectForTests is { } connect)
         {
             return await connect(uri, token, cancellationToken);
@@ -197,16 +224,7 @@ public static class MatgateRelay
             var status = socket.HttpStatusCode;
             socket.Dispose();
             cancellationToken.ThrowIfCancellationRequested();
-            Log.Warning($"Relay over Matgate {account.Id}: {(int)status} {exception.Message}");
-            throw new BusinessException(status switch
-            {
-                HttpStatusCode.Unauthorized => $"Dieser Computer ist bei „{account.Name}“ nicht mehr angemeldet – bitte neu anmelden (Matgate › Anmelden).",
-                HttpStatusCode.NotFound => $"Diese Verbindung gibt es in „{account.Name}“ nicht (mehr), oder du darfst dich nicht mit ihr verbinden.",
-                HttpStatusCode.BadGateway => $"„{account.Name}“ erreicht den Host dieser Verbindung nicht.",
-                HttpStatusCode.TooManyRequests => $"„{account.Name}“ nimmt gerade keine weitere Verbindung an – bitte gleich noch einmal.",
-                0 => $"„{account.Name}“ ist unter {account.ServerUrl} nicht erreichbar.",
-                _ => $"„{account.Name}“ hat die Verbindung abgelehnt ({(int)status}).",
-            });
+            throw new SocketRefusedException(status, exception.Message);
         }
     }
 
@@ -395,4 +413,10 @@ public static class MatgateRelay
             }
         }
     }
+}
+
+/// <summary>A server of the Matgate family refused the WebSocket (or did not answer): <see cref="Status"/> is its HTTP answer, 0 when it is not reachable.</summary>
+internal sealed class SocketRefusedException(HttpStatusCode status, string message) : Exception(message)
+{
+    public HttpStatusCode Status { get; } = status;
 }

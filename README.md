@@ -28,6 +28,7 @@ verbunden wird über Matgate.
 | **Matgate** | Optional: Matgate eintragen und **im Browser anmelden** (Passwort, zweiter Faktor, Single Sign-on wie gewohnt, dann „ThixGate zulassen“). Seine Remote-Desktops, Terminals, Dateien, Websites und Datenbanken, mit denen du dort arbeiten darfst (ohne Passwörter), stehen **direkt im Baum** – mit Matgates Ordnern, ohne sie zu übernehmen: Doppelklick verbindet, rechte Maustaste bearbeitet sie in Matgate; übernehmen in die eigene Bibliothek geht auf Wunsch weiter. Verbunden wird **über Matgate** (auch durch seine Tunnel), mit ThixGates Engine und den Passwörtern von diesem Computer – oder als **Sitzung auf Matgate**, wenn nur Matgate das Passwort kennt oder du nur ansehen darfst: Matgate meldet sich an, das Bild kommt zu ThixGate. Mit den Rechten dazu legst du Verbindungen in Matgate an, änderst und löschst sie (nie mit Passwort). |
 | **Import / Export** | `.rdp`-Dateien und die eigene Bibliothek (`*.thixgate.json`, ohne Passwörter). |
 | **Desktop** | Infobereich / Menüleiste mit Favoriten und zuletzt verwendeten Verbindungen, Autostart, Hell/Dunkel, Updates über das Netz (auf Wunsch vollautomatisch; ein Update aus dem Fenster startet ThixGate danach mit Fenster wieder, eines im Hintergrund im Infobereich), Setup ohne Administratorrechte (Windows), App-Bundle (macOS). |
+| **Desk (Fernwartung)** | Optional: einen **Desk-Server** (Matgate ab 0.66, MatDesk, MatRemote – alles, was die Desk-API v1 spricht, erkannt über `/app/api/desk/info`) unter „Desk“ eintragen und im Browser anmelden. Eine Verbindung vom Typ **Desk** ist eine **Desk-ID @ Konto**: ein PC, der seinen Bildschirm freigibt (QuickDesk, ThixDesk „Diesen PC freigeben“, ein Agent im Desk-Modus). Sie öffnet im selben Betrachter wie ein Remote-Desktop (Bild, Maus, Tastatur, Strg+Alt+Entf, Vollbild, Statusleiste), mit dem Ablauf der Desk-API wie in ThixDesk: Kennwort des anderen PCs (er prüft es, drei Versuche), dann fragt die Person dort „Zulassen?“ – „Warte auf Bestätigung am anderen PC …“, bei Nein „Abgelehnt“. Das Bild kommt als *tiles* (verlustfrei). Zwischenablage, Ton und H.264 kommen später (Matgate `docs/thixdesk-plan.md`, Schritt 9). |
 | **Richtlinien** | `LockConfiguration`, `DisableCloud`, `DisableUpdates`, `DisableMatgate`, `DisableSavedPasswords` – Windows `HKLM\SOFTWARE\Policies\ThixGate`, macOS Profil `info.schmoldt.thixgate`. |
 
 | | |
@@ -38,6 +39,7 @@ verbunden wird über Matgate.
 | ![Datenbank im Tab](docs/images/session-database.png) | ![Zugangsdaten](docs/images/main-credentials-dark.png) |
 | ![Einstellungen](docs/images/main-settings-cloud-light.png) | |
 | ![Matgate-Verbindungen](docs/images/main-matgate-connections-light.png) | ![Verbindung in Matgate](docs/images/main-matgate-connection-form-dark.png) |
+| ![Desk-Server](docs/images/main-desk-light.png) | ![Desk-Server bearbeiten](docs/images/main-desk-form-dark.png) |
 
 ## Installation
 

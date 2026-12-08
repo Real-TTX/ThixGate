@@ -30,6 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\external\Matgate\Mat.Remote.Contracts\Mat.Remote.Contracts.csproj" />
     <ProjectReference Include="..\..\external\Matgate\Mat.Remote\Mat.Remote.csproj" />
   </ItemGroup>
 

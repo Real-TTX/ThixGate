@@ -147,6 +147,12 @@ internal static class CloudSyncItems
             return; // a protocol of a newer ThixGate: it stays in the cloud until this computer knows it
         }
 
+        // A desk account is an account of a computer too, and its id means nothing here: the connection finds this computer's account by the server address.
+        if (connection.Protocol.IsDesk() && DeskServers.Resolve(connection.DeskAccountId, connection.DeskServerUrl) is { } desk)
+        {
+            connection = connection with { DeskAccountId = desk.Id, DeskServerUrl = desk.ServerUrl };
+        }
+
         // A Matgate account is an account of a computer: unknown here, the connection goes direct.
         var accounts = SettingsService.Get().MatgateAccounts;
         if (connection.MatgateAccountId is { } account && accounts.All(known => known.Id != account))

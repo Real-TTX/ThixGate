@@ -57,10 +57,13 @@ public sealed class FilesDatabasesWebTests
     [Fact]
     public void Matgate_names_the_new_kinds_and_a_matgate_item_opens_with_its_fields()
     {
-        foreach (var protocol in Enum.GetValues<ConnectionProtocol>())
+        // A Desk connection is ThixGate's own: Matgate's library has none, so its name is not one of Matgate's.
+        foreach (var protocol in Enum.GetValues<ConnectionProtocol>().Where(protocol => !protocol.IsDesk()))
         {
             Assert.Equal(protocol, ConnectionKinds.FromMatgateName(protocol.MatgateName()));
         }
+
+        Assert.Null(ConnectionKinds.FromMatgateName(ConnectionProtocol.Desk.MatgateName()));
 
         Assert.Equal("website", ConnectionProtocol.Web.MatgateName());
         var item = new MatgateConnectionItem { Id = Guid.NewGuid(), Name = "Ablage", Protocol = "smb", Host = "nas", Port = 445, Domain = "LAB", RootPath = "daten", Level = "Connect", HasStoredLogin = true };
