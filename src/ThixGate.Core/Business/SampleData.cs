@@ -123,7 +123,7 @@ public static class SampleData
             .. list,
             new DeskAccount
             {
-                Id = DeskAccountId, Name = "Support Büro", ServerUrl = "https://desk.example.com", Kind = "matgate", Version = "0.66.0", LastChecked = now.AddHours(-1),
+                Id = DeskAccountId, Name = "Support Büro", ServerUrl = "https://desk.example.com", Kind = "matgate", Version = "0.71.0", Features = Mat.Remote.Contracts.Desk.DeskApi.Features, LastChecked = now.AddHours(-1),
                 UserName = "anna", DisplayName = "Anna Schmidt", DeviceId = DeskDeviceId,
             },
         ]);

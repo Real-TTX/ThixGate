@@ -21,7 +21,7 @@ public enum ConnectionProtocol
     MySql = 9,
     Postgres = 10,
 
-    /// <summary>A computer behind a desk server (Desk-API v1): its Desk-ID on an account (Matgate, MatDesk, MatRemote).</summary>
+    /// <summary>A computer behind a desk server (Desk-API v1): its Desk-ID on an account (Matgate, MatDesk).</summary>
     Desk = 11,
 }
 
@@ -243,6 +243,13 @@ public sealed record RemoteConnection
     /// (<c>DeskServers.Resolve</c>).
     /// </summary>
     public string DeskServerUrl { get; init; } = "";
+
+    /// <summary>
+    /// A <see cref="ConnectionProtocol.Desk"/> connection: only watch (the mode "Nur ansehen" of the Desk-API) instead of control. Nothing the viewer sends
+    /// reaches the other computer then - ThixGate sends none, the other computer and the server drop it anyway; "Steuerung anfordern" in the session asks
+    /// the person there for control. Default: control ("Steuern").
+    /// </summary>
+    public bool DeskViewOnly { get; init; }
 
     // ---- Kept by the app ----
 

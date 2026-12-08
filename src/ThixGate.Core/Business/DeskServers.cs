@@ -13,7 +13,7 @@ public sealed record DeskServerCheck(DeskInfo? Info, string Message)
 }
 
 /// <summary>
-/// The desk servers this computer knows (Matgate, MatDesk, MatRemote; Matgate's docs/thixdesk-plan.md, step 9.4): the accounts of the
+/// The desk servers this computer knows (Matgate, MatDesk; Matgate's docs/thixdesk-plan.md, step 9.4): the accounts of the
 /// connection type "Desk" (Desk-ID @ Konto). An account is found by <c>GET /app/api/desk/info</c> (a server without <c>api &gt;= 1</c> is
 /// refused), signed in through the browser (<see cref="AppSignIn"/>: PKCE, back to 127.0.0.1, <c>client_id=thixdesk</c> - the Desk-API
 /// takes the token of no other app) and kept in the settings; the token lives in the vault (<see cref="TokenStore"/>: DPAPI / Keychain).
@@ -23,7 +23,7 @@ public static class DeskServers
 {
     public const string ClientId = "thixdesk";
 
-    private const string NotDesk = "antwortet kein Desk-Server (Matgate ab 0.66, MatDesk oder MatRemote).";
+    private const string NotDesk = "antwortet kein Desk-Server (Matgate ab 0.66 oder MatDesk).";
 
     internal static Func<HttpMessageHandler>? HandlerForTests { get; set; }
 
@@ -78,6 +78,7 @@ public static class DeskServers
             ServerUrl = url,
             Kind = info.Kind,
             Version = info.Version,
+            Features = info.Features ?? [],
             LastChecked = AppClock.UtcNow,
             UserName = account.UserName.Trim(),
         };
@@ -148,19 +149,18 @@ public static class DeskServers
         if (check.Info is { } info)
         {
             SettingsService.UpdateDeskAccounts(list => [.. list.Select(item => item.Id == id
-                ? item with { Kind = info.Kind, Version = info.Version, LastChecked = AppClock.UtcNow }
+                ? item with { Kind = info.Kind, Version = info.Version, Features = info.Features ?? [], LastChecked = AppClock.UtcNow }
                 : item)]);
         }
 
         return check;
     }
 
-    /// <summary>"Matgate", "MatDesk", "MatRemote" for the kind a server reports.</summary>
+    /// <summary>"Matgate" or "MatDesk" for the kind a server reports.</summary>
     public static string DisplayKind(string kind) => kind switch
     {
         DeskApi.KindMatgate => "Matgate",
         DeskApi.KindMatDesk => "MatDesk",
-        DeskApi.KindMatRemote => "MatRemote",
         _ => kind.Length > 0 ? kind : "Desk-Server",
     };
 

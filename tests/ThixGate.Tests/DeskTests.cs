@@ -19,7 +19,7 @@ namespace ThixGate.Tests;
 /// library, and the screen socket with its handshake (<c>desk.hello</c>, <c>desk.auth</c>, <c>desk.password</c>, <c>desk.accepted</c>, <c>desk.denied</c>) - the
 /// fake plays the server and the other computer.
 /// </summary>
-public sealed class DeskTests
+public sealed partial class DeskTests
 {
     private const string Server = "https://matgate.test";
 

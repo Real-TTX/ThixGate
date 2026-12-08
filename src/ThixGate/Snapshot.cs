@@ -47,7 +47,7 @@ internal static class Snapshot
         "setup-welcome", "setup-options", "setup-progress", "setup-finish", "setup-update", "setup-uninstall",
         "main-connections",
         .. ConnectionTabs.Select(tab => $"main-connection-form-{tab}"),
-        "main-folders", "main-folder-form", "main-credentials", "main-credential-form", "main-matgate", "main-matgate-form", "main-matgate-connections", "main-matgate-connection-form", "main-desk", "main-desk-form",
+        "main-folders", "main-folder-form", "main-credentials", "main-credential-form", "main-matgate", "main-matgate-form", "main-matgate-connections", "main-matgate-connection-form", "main-desk", "main-desk-form", "main-desk-connection-form",
         .. SettingsTabs.Select(tab => $"main-settings-{tab}"),
         "main-about", "main-folded", "toast",
     ];
@@ -264,6 +264,11 @@ internal static class Snapshot
         window.ShowDeskForm(SampleData.DeskAccountId);
         Settle(window);
         Save(window, folder, $"main-desk-form-{theme}.png", report);
+        window.GoBack();
+        window.ShowConnectionForm(SampleData.KasseHamburgId);
+        window.ConnectionForm.DeskModeChoice.SelectedIndex = 1;
+        Settle(window);
+        Save(window, folder, $"main-desk-connection-form-{theme}.png", report);
         window.GoBack();
 
         // Einstellungen, every tab: ThixCloud with the address typed
