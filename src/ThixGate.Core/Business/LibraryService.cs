@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Mat.Remote.Contracts.Desk;
 using ThixGate.Core.Infrastructure;
 using ThixGate.Core.Models;
 
@@ -386,6 +387,26 @@ public static partial class LibraryService
             Drives = protocol == ConnectionProtocol.Rdp ? NormalizeDrives(normalized.Drives) : "",
         };
 
+        // A computer behind a desk server: its Desk-ID (nine digits) on a desk account - no login, no port, no gateway of its own.
+        if (protocol.IsDesk())
+        {
+            normalized = normalized with
+            {
+                Host = DeskApi.ParseId(normalized.Host) ?? normalized.Host,
+                Port = 0,
+                CredentialId = null,
+                UserName = "",
+                Domain = "",
+                IgnoreCertificate = true,
+                Via = ConnectVia.Direct,
+                SessionOnMatgate = false,
+            };
+        }
+        else
+        {
+            normalized = normalized with { DeskAccountId = null };
+        }
+
         // A website: its address decides host and port.
         if (kind == ConnectionKind.Web && Uri.TryCreate(normalized.Url, UriKind.Absolute, out var url))
         {
@@ -443,6 +464,12 @@ public static partial class LibraryService
         if (connection.Name.Length > MaxNameLength)
         {
             throw new BusinessException($"Der Name darf höchstens {MaxNameLength} Zeichen lang sein.", nameof(RemoteConnection.Name));
+        }
+
+        if (connection.Protocol.IsDesk())
+        {
+            ValidateDesk(connection);
+            return;
         }
 
         if (connection.Host.Length == 0)
@@ -503,6 +530,21 @@ public static partial class LibraryService
             {
                 throw new BusinessException("Bitte wählen Sie die Verbindung in Matgate, über die verbunden wird.", nameof(RemoteConnection.MatgateConnectionId));
             }
+        }
+    }
+
+    // "Desk-ID @ Konto": nine digits and a desk account of this computer.
+    private static void ValidateDesk(RemoteConnection connection)
+    {
+        AccessPolicy.EnsureMatgateAllowed();
+        if (DeskApi.ParseId(connection.Host) is null)
+        {
+            throw new BusinessException("Die Desk-ID hat neun Ziffern (zum Beispiel 123 456 789).", "DeskId");
+        }
+
+        if (connection.DeskAccountId is not { } accountId || SettingsService.Get().DeskAccounts.All(account => account.Id != accountId))
+        {
+            throw new BusinessException("Bitte wählen Sie das Desk-Konto, auf dem diese Desk-ID liegt (Desk › Desk-Server hinzufügen).", nameof(RemoteConnection.DeskAccountId));
         }
     }
 

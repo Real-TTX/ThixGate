@@ -16,6 +16,9 @@ internal enum SecretKind
 
     /// <summary>The app token of a Matgate account.</summary>
     Matgate,
+
+    /// <summary>The app token of a desk account (Desk-API v1; client_id thixdesk).</summary>
+    Desk,
 }
 
 /// <summary>

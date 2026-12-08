@@ -19,10 +19,10 @@ using ThixGate.Sessions;
 namespace ThixGate;
 
 /// <summary>
-/// The main window: Verbindungen, Ordner, Zugangsdaten, Matgate, Einstellungen and About in one window (DESK-03/04). Forms open on top of a
+/// The main window: Verbindungen, Ordner, Zugangsdaten, Matgate, Desk, Einstellungen and About in one window (DESK-03/04). Forms open on top of a
 /// section and "Zurück" (or Esc) returns to where they were opened. Closing the window only hides it: ThixGate keeps running in the
 /// tray / menu bar (sessions stay open). The menu is the library as a tree (<see cref="LibraryNav"/>: a folder shows its connections) with
-/// the other sections below it. Keys: Ctrl/Cmd+1…4 the sections (2: the folder page), +, the settings, +B fold the menu, +N a new
+/// the other sections below it. Keys: Ctrl/Cmd+1…5 the sections (2: the folder page), +, the settings, +B fold the menu, +N a new
 /// connection, +F the search, Esc back.
 /// </summary>
 public partial class MainWindow : MatWindow
@@ -31,6 +31,7 @@ public partial class MainWindow : MatWindow
     private readonly Lazy<FoldersPage> _folders = new(() => new FoldersPage());
     private readonly Lazy<CredentialsPage> _credentials = new(() => new CredentialsPage());
     private readonly Lazy<MatgatePage> _matgate = new(() => new MatgatePage());
+    private readonly Lazy<DeskPage> _desk = new(() => new DeskPage());
     private readonly Lazy<SettingsPage> _settings = new(() => new SettingsPage());
     private readonly Lazy<AboutPage> _about = new(() => new AboutPage());
     private readonly ConnectionForm _connectionForm = new();
@@ -38,11 +39,13 @@ public partial class MainWindow : MatWindow
     private readonly CredentialForm _credentialForm = new();
     private readonly MatgateForm _matgateForm = new();
     private readonly MatgateConnectionForm _matgateConnectionForm = new();
+    private readonly DeskForm _deskForm = new();
     private readonly Stack<(Control Page, MatNavItem? Nav)> _history = new();
     private readonly DispatcherTimer _sessionTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly MatNavItem _navConnections;
     private readonly MatNavItem _navCredentials;
     private readonly MatNavItem _navMatgate;
+    private readonly MatNavItem _navDesk;
     private readonly MatNavItem _navSettings;
     private readonly Dictionary<SessionView, Button> _sessionTabs = [];
     private readonly Button _pageTab;
@@ -72,8 +75,9 @@ public partial class MainWindow : MatWindow
         _navConnections.IsCurrent = true;
         _navCredentials = new MatNavItem("key", "Zugangsdaten", $"{command}+3");
         _navMatgate = new MatNavItem("server", "Matgate", $"{command}+4");
+        _navDesk = new MatNavItem("share", "Desk", $"{command}+5");
         _navSettings = new MatNavItem("settings", "Einstellungen", $"{command}+,");
-        Sidebar.Items.AddRange([_navCredentials, _navMatgate]);
+        Sidebar.Items.AddRange([_navCredentials, _navMatgate, _navDesk]);
         Sidebar.Settings = _navSettings;
         Sidebar.Version = AppInfo.Version;
         Sidebar.Channel = AppInfo.Channel;
@@ -106,6 +110,7 @@ public partial class MainWindow : MatWindow
         _folderForm.Closed = message => Back(message, (text, severity) => _folders.Value.ShowMessage(text, severity));
         _credentialForm.Closed = message => Back(message, (text, severity) => _credentials.Value.ShowMessage(text, severity));
         _matgateForm.Closed = message => Back(message, (text, severity) => _matgate.Value.ShowMessage(text, severity));
+        _deskForm.Closed = message => Back(message, (text, severity) => _desk.Value.ShowMessage(text, severity));
         _matgateConnectionForm.Closed = message => Back(message, (text, severity) =>
         {
             // Opened from the Matgate form or from the tree of the menu: the message goes where it came back to.
@@ -171,6 +176,8 @@ public partial class MainWindow : MatWindow
 
     public MatgatePage MatgatePage => _matgate.Value;
 
+    public DeskPage DeskPage => _desk.Value;
+
     public SettingsPage SettingsPage => _settings.Value;
 
     public ConnectionForm ConnectionForm => _connectionForm;
@@ -180,6 +187,8 @@ public partial class MainWindow : MatWindow
     public CredentialForm CredentialForm => _credentialForm;
 
     public MatgateForm MatgateForm => _matgateForm;
+
+    public DeskForm DeskForm => _deskForm;
 
     public MatgateConnectionForm MatgateConnectionForm => _matgateConnectionForm;
 
@@ -247,6 +256,8 @@ public partial class MainWindow : MatWindow
 
     public void ShowMatgate() => ShowSection(_navMatgate, _matgate.Value);
 
+    public void ShowDesk() => ShowSection(_navDesk, _desk.Value);
+
     public void ShowSettings(string? tab = null)
     {
         ShowSection(_navSettings, _settings.Value);
@@ -287,6 +298,12 @@ public partial class MainWindow : MatWindow
     {
         _matgateForm.Load(accountId);
         Push(_matgateForm);
+    }
+
+    public void ShowDeskForm(Guid? accountId)
+    {
+        _deskForm.Load(accountId);
+        Push(_deskForm);
     }
 
     /// <summary>A connection IN a Matgate (null: a new one there), opened from the Matgate form's tab "Verbindungen".</summary>
@@ -538,6 +555,10 @@ public partial class MainWindow : MatWindow
                 e.Handled = true;
                 ShowMatgate();
                 break;
+            case Key.D5 when withCommand:
+                e.Handled = true;
+                ShowDesk();
+                break;
             case Key.OemComma when withCommand:
                 e.Handled = true;
                 ShowSettings();
@@ -574,6 +595,10 @@ public partial class MainWindow : MatWindow
         else if (item == _navMatgate)
         {
             ShowMatgate();
+        }
+        else if (item == _navDesk)
+        {
+            ShowDesk();
         }
         else
         {

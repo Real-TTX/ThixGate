@@ -30,6 +30,9 @@ public static class SampleData
     public static readonly Guid MatgateSqlId = Guid.Parse("6f1c2a10-0000-4000-8000-000000000042");
     public static readonly Guid MatgateGitId = Guid.Parse("6f1c2a10-0000-4000-8000-000000000043");
     public static readonly Guid MatgateWatchId = Guid.Parse("6f1c2a10-0000-4000-8000-000000000044");
+    public static readonly Guid DeskAccountId = Guid.Parse("6f1c2a10-0000-4000-8000-000000000051");
+    public static readonly Guid DeskDeviceId = Guid.Parse("6f1c2a10-0000-4000-8000-000000000052");
+    public static readonly Guid KasseHamburgId = Guid.Parse("6f1c2a10-0000-4000-8000-000000000053");
 
     /// <summary>Writes the sample library (the data folder must be a fresh one).</summary>
     public static void Create()
@@ -109,6 +112,26 @@ public static class SampleData
             }
         });
         LibraryService.Raise(syncToo: false);
+    }
+
+    /// <summary>A desk server (signed in) and a computer on it besides: the connection type "Desk" (the snapshots; the tests count the connections of <see cref="Create"/>).</summary>
+    public static void CreateDesk()
+    {
+        var now = AppClock.UtcNow;
+        SettingsService.UpdateDeskAccounts(list =>
+        [
+            .. list,
+            new DeskAccount
+            {
+                Id = DeskAccountId, Name = "Support Büro", ServerUrl = "https://desk.example.com", Kind = "matgate", Version = "0.66.0", LastChecked = now.AddHours(-1),
+                UserName = "anna", DisplayName = "Anna Schmidt", DeviceId = DeskDeviceId,
+            },
+        ]);
+        LibraryService.SaveConnection(new RemoteConnection
+        {
+            Id = KasseHamburgId, Name = "Kasse Hamburg", Protocol = ConnectionProtocol.Desk, Host = "731640258", DeskAccountId = DeskAccountId, FolderId = MuellerFolderId,
+            Notes = "Fernwartung: die Person an der Kasse wird gefragt.", Tags = "Kunde",
+        });
     }
 
     /// <summary>A file share, a website and a database besides (the snapshots; the tests count the connections of <see cref="Create"/>).</summary>

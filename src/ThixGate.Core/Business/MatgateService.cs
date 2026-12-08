@@ -124,77 +124,15 @@ public static class MatgateService
     {
         AccessPolicy.EnsureMatgateAllowed();
         var account = Require(id);
-        var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
-        var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
-        var state = Base64Url(RandomNumberGenerator.GetBytes(16));
-
-        using var callback = new LoopbackCallback();
-        var authorize = $"{account.ServerUrl}/app/authorize?client_id={ClientId}"
-            + $"&redirect_uri={Uri.EscapeDataString(callback.RedirectUri)}"
-            + $"&code_challenge={challenge}&code_challenge_method=S256"
-            + $"&state={state}&device={Uri.EscapeDataString(AppInfo.MachineName)}";
-        openBrowser(authorize);
-
-        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        waiting.CancelAfter(TimeSpan.FromMinutes(5));
-        IReadOnlyDictionary<string, string> answer;
-        try
-        {
-            answer = await callback.WaitAsync("ThixGate", "Fertig – du kannst dieses Fenster schließen und zu ThixGate zurückkehren.", waiting.Token);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new BusinessException("Die Anmeldung im Browser wurde nicht abgeschlossen (nach fünf Minuten abgebrochen).");
-        }
-
-        if (!answer.TryGetValue("state", out var returned) || returned != state)
-        {
-            throw new BusinessException("Die Antwort aus dem Browser passt nicht zu dieser Anmeldung.");
-        }
-
-        if (answer.TryGetValue("error", out var error))
-        {
-            throw new BusinessException(error == "access_denied" ? "Die Anmeldung wurde in Matgate abgebrochen." : $"Matgate hat die Anmeldung abgelehnt ({error}).");
-        }
-
-        if (!answer.TryGetValue("code", out var code) || code.Length == 0)
-        {
-            throw new BusinessException("Matgate hat keinen Anmeldecode geschickt.");
-        }
-
-        TokenAnswer token;
-        try
-        {
-            using var http = CreateHttp();
-            using var response = await http.PostAsJsonAsync(account.ServerUrl + "/app/api/token",
-                new { code, codeVerifier = verifier, redirectUri = callback.RedirectUri }, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new BusinessException(response.StatusCode == HttpStatusCode.TooManyRequests
-                    ? "Zu viele Anmeldungen in kurzer Zeit – bitte in ein paar Minuten noch einmal."
-                    : "Matgate hat den Anmeldecode nicht angenommen. Bitte noch einmal anmelden.");
-            }
-
-            token = await response.Content.ReadFromJsonAsync<TokenAnswer>(cancellationToken) ?? throw new BusinessException("Matgate hat nicht geantwortet.");
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
-        {
-            throw new BusinessException($"Matgate ist unter {account.ServerUrl} nicht erreichbar.");
-        }
-
-        if (string.IsNullOrEmpty(token.Token) || token.User is null)
-        {
-            throw new BusinessException("Matgate hat keinen Geräteschlüssel geschickt.");
-        }
-
+        var token = await AppSignIn.RunAsync(account.ServerUrl, ClientId, "ThixGate", "Matgate", () => CreateHttp(), openBrowser, cancellationToken);
         var protectedToken = TokenStore.Save(id.ToString("D"), token.Token, SecretKind.Matgate);
         SettingsService.UpdateMatgateAccounts(list => [.. list.Select(item => item.Id == id
             ? item with
             {
                 DeviceId = token.DeviceId,
                 ProtectedToken = protectedToken,
-                UserName = token.User.UserName ?? "",
-                DisplayName = token.User.DisplayName ?? "",
+                UserName = token.UserName,
+                DisplayName = token.DisplayName,
             }
             : item)]);
         Log.Info($"Matgate {id}: signed in as device {token.DeviceId}.");
@@ -623,23 +561,12 @@ public static class MatgateService
         return parent;
     }
 
-    private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
     private sealed record HealthAnswer(
         [property: JsonPropertyName("status")] string? Status,
         [property: JsonPropertyName("app")] string? App,
         [property: JsonPropertyName("version")] string? Version);
 
-    private sealed record TokenAnswer(
-        [property: JsonPropertyName("token")] string? Token,
-        [property: JsonPropertyName("deviceId")] Guid DeviceId,
-        [property: JsonPropertyName("user")] TokenUser? User);
-
     private sealed record ProblemAnswer(
         [property: JsonPropertyName("error")] string? Error,
         [property: JsonPropertyName("field")] string? Field);
-
-    private sealed record TokenUser(
-        [property: JsonPropertyName("userName")] string? UserName,
-        [property: JsonPropertyName("displayName")] string? DisplayName);
 }

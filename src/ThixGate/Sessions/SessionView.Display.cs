@@ -52,6 +52,11 @@ public sealed partial class SessionView
     /// <summary>The way the session goes, short: "Direkt", "Über Matgate · Home", "Auf Matgate · Home" (the status, the bars, tests).</summary>
     internal string RouteText()
     {
+        if (IsDesk)
+        {
+            return $"Desk · {(_connection.DeskAccountId is { } deskId && DeskServers.Find(deskId) is { } deskAccount ? deskAccount.Name : "Desk-Server")}";
+        }
+
         if (_connection.Via == ConnectVia.Direct)
         {
             return "Direkt";
@@ -93,7 +98,8 @@ public sealed partial class SessionView
     {
         _title.Text = _connection.Name;
         _title.Use(TextBlock.ForegroundProperty, "Mat.Text");
-        var (icon, text, tone) = _connection.Via == ConnectVia.Direct
+        var (icon, text, tone) = IsDesk ? ("share", "Desk", "Mat.AccentText")
+            : _connection.Via == ConnectVia.Direct
             ? ("link", "Direkt", "Mat.TextMuted")
             : _connection.SessionOnMatgate ? ("server", "Sitzung auf Matgate", "Mat.AccentText") : ("route", "Über Matgate", "Mat.AccentText");
         var label = new IconLabel { Icon = icon, Text = text };
@@ -102,7 +108,7 @@ public sealed partial class SessionView
         _route.Padding = new Thickness(8, 2);
         _route.CornerRadius = new CornerRadius(999);
         _route.VerticalAlignment = VerticalAlignment.Center;
-        _route.Use(Border.BackgroundProperty, _connection.Via == ConnectVia.Direct ? "Mat.Bg" : "Mat.AccentSoft");
+        _route.Use(Border.BackgroundProperty, _connection.Via == ConnectVia.Direct && !IsDesk ? "Mat.Bg" : "Mat.AccentSoft");
         ToolTip.SetTip(_route, RouteText());
         AutomationProperties.SetName(_route, RouteText());
         // The name gives way (shortened with "…"), the way stays whole right after it; nothing reaches into the buttons.

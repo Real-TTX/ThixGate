@@ -61,6 +61,9 @@ public sealed record AppSettings
     /// <summary>Matgate servers this computer may connect through (gateway) and later take the library from.</summary>
     public IReadOnlyList<MatgateAccount> MatgateAccounts { get; init; } = [];
 
+    /// <summary>Desk servers (Matgate, MatDesk, MatRemote: Desk-API v1) the Desk connections "Desk-ID @ Konto" go through.</summary>
+    public IReadOnlyList<DeskAccount> DeskAccounts { get; init; } = [];
+
     // ---- Updates ----
 
     public bool CheckForUpdates { get; init; } = true;

@@ -29,7 +29,7 @@ public sealed class MatgateConnectionForm : UserControl
 
     private readonly EditLayout _layout = new();
     private readonly TextBox _name = new();
-    private readonly ComboBox _protocol = new() { ItemsSource = Protocols.Names, MinWidth = 260 };
+    private readonly ComboBox _protocol = new() { ItemsSource = Protocols.MatgateNames, MinWidth = 260 };
     private readonly TextBox _host = new() { Watermark = "server.example.com oder 192.168.1.10" };
     private readonly TextBox _port = new() { Width = 140 };
     private readonly TextBox _folder = new() { Watermark = "z. B. Kunden/Müller GmbH" };
