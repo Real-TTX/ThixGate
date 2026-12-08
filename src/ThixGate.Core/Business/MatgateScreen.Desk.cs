@@ -43,6 +43,13 @@ public sealed class DeskDeniedException(string reason, string message) : Excepti
 /// <summary>What the other computer asks for: the password of its session; <paramref name="Failed"/> after a wrong one.</summary>
 public sealed record DeskPasswordPrompt(bool Failed, int? AttemptsLeft);
 
+/// <summary>
+/// The mode of a desk session changed (Desk-API step 10): <see cref="Mode"/> is <see cref="DeskModes.View"/> or <see cref="DeskModes.Control"/>, <see cref="Reason"/> one of
+/// <see cref="DeskModeReasons"/> ("start" when the session begins in it; "granted", "revoked", "declined", "timeout", "unsupported", "notallowed" after a request or when the
+/// person at the other computer took control back).
+/// </summary>
+public sealed record DeskModeChange(string Mode, string Reason);
+
 /// <summary>What a desk session asks of the app that shows it.</summary>
 public sealed class DeskScreenCallbacks
 {
@@ -51,6 +58,9 @@ public sealed class DeskScreenCallbacks
 
     /// <summary>The session moved on (any thread).</summary>
     public Action<DeskPhase>? PhaseChanged { get; init; }
+
+    /// <summary>The mode changed, or a request for control was answered (any thread).</summary>
+    public Action<DeskModeChange>? ModeChanged { get; init; }
 }
 
 /// <summary>
@@ -60,13 +70,22 @@ public sealed class DeskScreenCallbacks
 /// handshake before the first picture: <c>desk.hello</c> to the other computer, its <c>desk.auth</c> (is a password needed?), the user's
 /// <c>desk.password</c>, then the question at that computer, then <c>desk.accepted</c> or <c>desk.denied</c>. The types and names are
 /// Matgate's (Mat.Remote.Contracts), the same ThixDesk uses.
+/// <para>
+/// <b>The modes</b> (step 10, the feature <c>viewmode</c> of the server): the hello names what the viewer wants - "view" (only watch) or "control" - the host and the server
+/// hold the session to it and tell the mode that counts (<c>desk.accepted</c>, <c>desk.mode</c>). In "view" this class sends nothing that reaches the other computer (no
+/// pointer, key, Strg+Alt+Entf, clipboard; <see cref="ViewOnly"/> is the list the host and the server hold to as well); <see cref="RequestControl"/> asks the person there,
+/// whose answer comes as <c>desk.mode</c> (<see cref="DeskScreenCallbacks.ModeChanged"/>). A server without the feature knows only control: "view" is refused before connecting.
+/// </para>
 /// </summary>
 public sealed partial class MatgateScreen
 {
     /// <summary>What only a desk session has: the account, the computer, the session id of the handshake and the app's callbacks.</summary>
-    private sealed record DeskMode(DeskAccount Account, string DeskId, string Title, string Session, DeskScreenCallbacks Callbacks);
+    private sealed record DeskMode(DeskAccount Account, string DeskId, string Title, string Session, DeskScreenCallbacks Callbacks, string WantedMode);
 
     private bool _askedBefore;
+    private bool _modeAware;
+    private string _mode = DeskModes.Control;
+    private bool _controlAsked;
 
     private MatgateScreen(Uri uri, string token, DeskMode desk, IScreenHost host)
     {
@@ -78,6 +97,34 @@ public sealed partial class MatgateScreen
 
     /// <summary>Where the desk session is on its way to the picture (null: not a desk session).</summary>
     public DeskPhase? Phase { get; private set; }
+
+    /// <summary>
+    /// The mode the session is in: <see cref="DeskModes.View"/> (only watching: nothing is sent to the other computer) or <see cref="DeskModes.Control"/>;
+    /// null: not a desk session. Before the other computer says yes it is what the connection asked for.
+    /// </summary>
+    public string? Mode => _desk is null ? null : _mode;
+
+    /// <summary>The session watches and may ask for control: the server knows the modes and no request is waiting for its answer.</summary>
+    public bool CanRequestControl => _desk is not null && _modeAware && _mode == DeskModes.View && !_controlAsked;
+
+    /// <summary>A request for control waits for the answer of the person at the other computer.</summary>
+    public bool ControlRequested => _controlAsked;
+
+    /// <summary>
+    /// "Steuerung anfordern": the person at the other computer is asked "&lt;Name&gt; möchte jetzt steuern - Zulassen / Ablehnen" and the answer comes as a mode
+    /// (<see cref="DeskScreenCallbacks.ModeChanged"/>). False when there is nothing to ask for (already controlling, a request still waits, a server without modes).
+    /// </summary>
+    public bool RequestControl()
+    {
+        if (!CanRequestControl)
+        {
+            return false;
+        }
+
+        _controlAsked = true;
+        Post(DeskOps.RequestControl, ToData(new DeskControlRequest(_desk!.Session)));
+        return true;
+    }
 
     /// <summary>The session of a <see cref="ConnectionProtocol.Desk"/> connection - its Desk-ID on its desk account - sized for the window.</summary>
     public static MatgateScreen ForDesk(RemoteConnection connection, int fitWidth, int fitHeight, IScreenHost host, DeskScreenCallbacks callbacks)
@@ -94,8 +141,9 @@ public sealed partial class MatgateScreen
 
         var (account, token) = DeskServers.RequireSignedIn(connection.DeskAccountId, connection.DeskServerUrl);
         var session = "d" + Guid.NewGuid().ToString("N");
-        var desk = new DeskMode(account, deskId, connection.Name.Length > 0 ? connection.Name : DeskApi.FormatId(deskId), session, callbacks);
-        return new MatgateScreen(DeskUri(account.ServerUrl, deskId, session, fitWidth, fitHeight), token, desk, host);
+        var wanted = connection.DeskViewOnly ? DeskModes.View : DeskModes.Control;
+        var desk = new DeskMode(account, deskId, connection.Name.Length > 0 ? connection.Name : DeskApi.FormatId(deskId), session, callbacks, wanted);
+        return new MatgateScreen(DeskUri(account.ServerUrl, deskId, session, fitWidth, fitHeight), token, desk, host) { _mode = wanted };
     }
 
     internal static Uri DeskUri(string serverUrl, string deskId, string session, int fitWidth, int fitHeight)
@@ -116,7 +164,20 @@ public sealed partial class MatgateScreen
         DeskDeniedReasons.Busy => "Dieser PC wird gerade von jemand anderem gesteuert.",
         DeskDeniedReasons.Gone => "Der andere PC ist nicht mehr mit dem Server verbunden.",
         DeskDeniedReasons.Timeout => "Am anderen PC hat niemand geantwortet.",
+        DeskDeniedReasons.ViewUnsupported => "Der andere PC kann „Nur ansehen“ nicht (ein älteres Programm). Du kannst ihn stattdessen steuern.",
         _ => "Der Zugriff wurde abgelehnt.",
+    };
+
+    /// <summary>What a reason of <see cref="DeskModeReasons"/> means for the viewer, in words (null: nothing to say, the session just began in that mode).</summary>
+    public static string? ModeText(string reason) => reason switch
+    {
+        DeskModeReasons.Granted => "Steuerung erlaubt – du steuerst den PC jetzt.",
+        DeskModeReasons.Revoked => "Die Person am anderen PC hat die Steuerung zurückgenommen – du siehst nur noch zu.",
+        DeskModeReasons.Declined => "Die Person am anderen PC hat die Steuerung abgelehnt – du siehst weiter nur zu.",
+        DeskModeReasons.Timeout => "Am anderen PC hat niemand auf die Anfrage zur Steuerung geantwortet – du siehst weiter nur zu.",
+        DeskModeReasons.Unsupported => "Dieser PC kann nicht nach der Steuerung gefragt werden (ein älteres Programm) – du siehst weiter nur zu.",
+        DeskModeReasons.NotAllowed => "Du darfst diesen PC nur ansehen.",
+        _ => null,
     };
 
     // The socket to the server, with the refusals worded for a Desk-ID (a 401 means the server signed this computer out).
@@ -124,6 +185,7 @@ public sealed partial class MatgateScreen
     {
         var desk = _desk!;
         SetPhase(DeskPhase.Connecting);
+        await FindOutModesAsync(cancellationToken);
         try
         {
             return await MatgateRelay.OpenSocketAsync(_uri, _token, cancellationToken);
@@ -151,10 +213,35 @@ public sealed partial class MatgateScreen
         }
     }
 
+    // Does the server know the modes? An account saved before ThixGate kept the features of a server is asked again - and "Nur ansehen" is refused on a server that does
+    // not (it would let the viewer control, whatever this program sends).
+    private async Task FindOutModesAsync(CancellationToken cancellationToken)
+    {
+        var desk = _desk!;
+        var account = desk.Account;
+        if (!account.CanViewOnly && desk.WantedMode == DeskModes.View)
+        {
+            var check = await DeskServers.RecheckAsync(account.Id, cancellationToken);
+            if (check.Info is null)
+            {
+                throw new BusinessException(check.Message);
+            }
+
+            account = DeskServers.Find(account.Id) ?? account;
+        }
+
+        _modeAware = account.CanViewOnly;
+        if (!_modeAware && desk.WantedMode == DeskModes.View)
+        {
+            throw new BusinessException($"„{account.Name}“ kennt „Nur ansehen“ nicht (es braucht Matgate ab 0.71 oder ein MatDesk mit der Funktion). Bitte den Server aktualisieren oder die Verbindung auf „Steuern“ stellen.");
+        }
+    }
+
     private async Task StartDeskAsync()
     {
         SetPhase(DeskPhase.Greeting);
-        await SendAsync(DeskOps.Hello, ToData(new DeskHello(_desk!.Session)));
+        // A server that knows the modes gets the wish (the host names it when it asks the person); an older one gets the hello it always got.
+        await SendAsync(DeskOps.Hello, ToData(new DeskHello(_desk!.Session, Mode: _modeAware ? _desk.WantedMode : null)));
     }
 
     // What the server says when the other computer goes away or cannot share (its English words, Matgate's DeskRelay), in German; anything else stays as it is.
@@ -176,11 +263,60 @@ public sealed partial class MatgateScreen
     {
         if (op == DeskOps.Accepted)
         {
+            // The mode that counts: at most what was asked for (the host may give less, never more), whatever else arrives.
+            if (_modeAware)
+            {
+                var given = DeskModes.Normalize(ScreenText(data, "mode") ?? _desk!.WantedMode);
+                ChangeMode(_desk!.WantedMode == DeskModes.View ? DeskModes.View : given, DeskModeReasons.Start);
+            }
+
             SetPhase(DeskPhase.Opening);
             return;
         }
 
+        if (op == DeskOps.Mode)
+        {
+            HandleMode(data);
+            return;
+        }
+
         _ = AnswerAuthAsync(data);
+    }
+
+    // desk.mode: an answer to the request for control, the person at the other computer taking control back, or the mode the session begins in.
+    private void HandleMode(JsonObject data)
+    {
+        if (!_modeAware)
+        {
+            return;
+        }
+
+        var reason = ScreenText(data, "reason") ?? DeskModeReasons.Start;
+        var mode = DeskModes.Normalize(ScreenText(data, "mode"));
+
+        // Control only ever comes as the answer "granted" (or as the start of a session that asked for it); anything else that says control is not believed.
+        if (mode == DeskModes.Control && reason != DeskModeReasons.Granted && !(reason == DeskModeReasons.Start && _desk!.WantedMode == DeskModes.Control))
+        {
+            mode = DeskModes.View;
+        }
+
+        if (reason != DeskModeReasons.Start)
+        {
+            _controlAsked = false;
+        }
+
+        ChangeMode(mode, reason);
+    }
+
+    private void ChangeMode(string mode, string reason)
+    {
+        _mode = mode;
+        if (mode == DeskModes.Control)
+        {
+            _controlAsked = false;
+        }
+
+        _desk?.Callbacks.ModeChanged?.Invoke(new DeskModeChange(mode, reason));
     }
 
     private async Task AnswerAuthAsync(JsonObject data)

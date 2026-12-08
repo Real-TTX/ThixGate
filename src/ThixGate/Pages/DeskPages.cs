@@ -12,7 +12,7 @@ using ThixGate.Dialogs;
 namespace ThixGate.Pages;
 
 /// <summary>
-/// "Desk": the desk servers this computer knows (Matgate, MatDesk, MatRemote - everything that speaks the Desk-API v1; optional). A connection
+/// "Desk": the desk servers this computer knows (Matgate, MatDesk - everything that speaks the Desk-API v1; optional). A connection
 /// of the type "Desk" is a Desk-ID on one of them ("Desk-ID @ Konto"). Each row: name, address, what the server is, who is signed in and how many
 /// connections use it. Below: Desk-Server hinzufügen, Bearbeiten, Anmelden, Prüfen, Im Browser öffnen … Entfernen.
 /// </summary>
@@ -29,7 +29,7 @@ public sealed class DeskPage : UserControl
     public DeskPage()
     {
         _layout = new ListLayout<DeskAccount>("Desk",
-            "Ein Desk-Server (Matgate, MatDesk oder MatRemote) vermittelt Fernwartung: ein PC meldet sich dort mit einer Desk-ID, du siehst ihn in ThixGate wie einen Remote-Desktop. Der andere PC wird immer gefragt, bevor du etwas siehst. Eine Verbindung vom Typ „Desk“ nennt die Desk-ID und das Konto hier.",
+            "Ein Desk-Server (Matgate oder MatDesk) vermittelt Fernwartung: ein PC meldet sich dort mit einer Desk-ID, du siehst ihn in ThixGate wie einen Remote-Desktop. Der andere PC wird immer gefragt, bevor du etwas siehst. Eine Verbindung vom Typ „Desk“ nennt die Desk-ID und das Konto hier.",
             "Name oder Adresse suchen", "Desk-Server", Row);
         _layout.Toolbar.Changed += (_, _) => Refresh();
         _layout.Actions.Children.AddRange([_new, _edit, _signIn, _check, _open, _delete]);
@@ -107,7 +107,7 @@ public sealed class DeskPage : UserControl
                 || account.ServerUrl.Contains(search, StringComparison.OrdinalIgnoreCase))
             .OrderBy(account => account.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         var empty = all.Count == 0
-            ? new EmptyState("share", "Kein Desk-Server eingerichtet", "ThixGate braucht keinen. Hast du ein Matgate, MatDesk oder MatRemote für Fernwartung, trägst du es hier ein.", locked || AccessPolicy.IsMatgateDisabled ? null : NewButton())
+            ? new EmptyState("share", "Kein Desk-Server eingerichtet", "ThixGate braucht keinen. Hast du ein Matgate oder MatDesk für Fernwartung, trägst du es hier ein.", locked || AccessPolicy.IsMatgateDisabled ? null : NewButton())
             : new EmptyState("search", "Nichts gefunden", "Kein Desk-Server passt zur Suche.");
         _layout.Show(list, account => account.Id, all.Count == 1 ? "1 Desk-Server" : $"{all.Count} Desk-Server", empty);
         ApplyButtons();
@@ -189,7 +189,7 @@ public sealed class DeskForm : UserControl
         EditLayout.ColumnOf(general).Children.AddRange(
         [
             _layout.Fields.Add(nameof(DeskAccount.Name), "Name", _name, "Leer: der Name, den der Server selbst nennt.", general),
-            _layout.Fields.Add(nameof(DeskAccount.ServerUrl), "Adresse", _url, "Die Adresse des Servers (Matgate ab 0.66, MatDesk, MatRemote); ThixGate prüft beim Speichern, ob er Desk spricht.", general),
+            _layout.Fields.Add(nameof(DeskAccount.ServerUrl), "Adresse", _url, "Die Adresse des Servers (Matgate ab 0.66 oder MatDesk); ThixGate prüft beim Speichern, ob er Desk spricht.", general),
             FormFields.Row("Anmeldung", "Anmelden öffnet den Server im Browser: dort meldest du dich wie gewohnt an und lässt diesen Computer für die Fernwartung zu (der Server nennt die App „ThixDesk“, weil die Desk-API nur diese Anmeldung kennt). Abmelden geht auch auf dem Server in den Einstellungen unter Geräte.", _signInState, isLast: true),
         ]);
 
@@ -248,7 +248,7 @@ public sealed class DeskForm : UserControl
         _name.Text = _existing?.Name ?? "";
         _url.Text = _existing?.ServerUrl ?? "";
         _layout.SetHead("share", _existing?.Name ?? "Desk-Server hinzufügen",
-            _existing is null ? "Matgate, MatDesk oder MatRemote für Fernwartung" : $"{DeskServers.DisplayKind(_existing.Kind)} · {_existing.ServerUrl}");
+            _existing is null ? "Matgate oder MatDesk für Fernwartung" : $"{DeskServers.DisplayKind(_existing.Kind)} · {_existing.ServerUrl}");
         _layout.Delete.IsVisible = _existing is not null;
         var allowed = !AccessPolicy.IsConfigurationLocked && !AccessPolicy.IsMatgateDisabled;
         _layout.Save.IsEnabled = _check.IsEnabled = allowed;

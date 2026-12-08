@@ -140,6 +140,7 @@ public sealed partial class SessionView
         var route = new TextBlock { Text = IsDesk ? "Desk" : _connection.Via == ConnectVia.Direct ? "Direkt" : _connection.SessionOnMatgate ? "Sitzung auf Matgate" : "Über Matgate", VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
         route.Use(TextBlock.ForegroundProperty, "Mat.TextMuted");
         ToolTip.SetTip(route, RouteText());
+        _fullRoute = IsDesk ? route : null;
 
         var minimize = WindowButton("minus", "Minimieren", () => MinimizeRequested?.Invoke(this, EventArgs.Empty));
         var leave = WindowButton("zoom-out", "Vollbild beenden", ToggleFullScreen);
@@ -237,6 +238,11 @@ public sealed partial class SessionView
             _soundItem.Icon = new IconLabel { Icon = "bell" };
             _soundItem.Click += (_, _) => SetSound(!_soundOn);
             menu.Items.Add(_soundItem);
+        }
+
+        if (IsDesk)
+        {
+            menu.Items.Add(_requestItem);
         }
 
         if (_connection.Protocol is ConnectionProtocol.Rdp or ConnectionProtocol.Desk)

@@ -29,10 +29,12 @@ public sealed class ConnectionForm : UserControl
     private readonly TextBox _name = new();
     private readonly ComboBox _protocol = new() { ItemsSource = Protocols.Names, MinWidth = 260 };
     private readonly TextBox _host = new() { Watermark = "server.example.com oder 192.168.1.10" };
-    private readonly TextBox _deskId = new() { Watermark = "123 456 789", Width = 200 };
+    private readonly TextBox _deskId = new() { Watermark = "123 456 789", Width = 200, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
     private readonly ComboBox _deskAccount = new() { MinWidth = 320 };
     private readonly MatDesktop.MatFormField _deskIdField;
     private readonly MatDesktop.MatFormField _deskAccountField;
+    private readonly ComboBox _deskMode = new() { ItemsSource = new[] { "Steuern", "Nur ansehen" }, MinWidth = 320 };
+    private readonly MatDesktop.MatFormField _deskModeField;
     private readonly TabItem _signInTab;
     private readonly TabItem _gatewayTab;
     private IReadOnlyList<DeskAccount> _deskAccounts = [];
@@ -100,6 +102,7 @@ public sealed class ConnectionForm : UserControl
         AutomationProperties.SetName(_port, "Port");
         AutomationProperties.SetName(_deskId, "Desk-ID");
         AutomationProperties.SetName(_deskAccount, "Desk-Konto");
+        AutomationProperties.SetName(_deskMode, "Modus der Desk-Verbindung");
         _protocol.SelectionChanged += (_, _) => ApplyProtocol();
         _credential.SelectionChanged += (_, _) => ApplyProtocol();
         _via.SelectionChanged += (_, _) => ApplyGateway();
@@ -153,7 +156,9 @@ public sealed class ConnectionForm : UserControl
                 fields.Add(nameof(RemoteConnection.Host), "Adresse", _host, "Rechnername oder IP-Adresse", general),
                 fields.Add(nameof(RemoteConnection.Port), "Port", _port, "Leer: Standard", general)),
             _deskIdField = fields.Add("DeskId", "Desk-ID", _deskId, "Die neun Ziffern, die der andere PC anzeigt (oder die ein Gerät auf dem Server hat).", general),
-            _deskAccountField = fields.Add(nameof(RemoteConnection.DeskAccountId), "Konto", _deskAccount, "Der Desk-Server (Matgate, MatDesk, MatRemote), bei dem diese Desk-ID liegt. Konten unter „Desk“.", general),
+            _deskAccountField = fields.Add(nameof(RemoteConnection.DeskAccountId), "Konto", _deskAccount, "Der Desk-Server (Matgate oder MatDesk), bei dem diese Desk-ID liegt. Konten unter „Desk“.", general),
+            _deskModeField = fields.Add(nameof(RemoteConnection.DeskViewOnly), "Modus", _deskMode,
+                "Steuern: Maus und Tastatur gehen an den anderen PC. Nur ansehen: du siehst zu, nichts erreicht den PC – in der Sitzung kannst du die Steuerung anfordern (die Person dort muss zustimmen).", general),
             _urlField,
             _rootField,
             _databaseField,
@@ -247,6 +252,9 @@ public sealed class ConnectionForm : UserControl
 
     public ComboBox DeskAccountChoice => _deskAccount;
 
+    /// <summary>"Steuern" or "Nur ansehen" of a Desk connection (tests).</summary>
+    public ComboBox DeskModeChoice => _deskMode;
+
     public Control AddressRow => _addressRow;
 
     public ComboBox FolderChoice => _folder;
@@ -283,6 +291,7 @@ public sealed class ConnectionForm : UserControl
         _deskAccount.SelectedIndex = connection.DeskAccountId is not null || connection.DeskServerUrl.Length > 0
             ? _deskAccounts.ToList().FindIndex(item => item.Id == DeskServers.Resolve(connection.DeskAccountId, connection.DeskServerUrl)?.Id)
             : _deskAccounts.Count == 1 ? 0 : -1;
+        _deskMode.SelectedIndex = connection.DeskViewOnly ? 1 : 0;
         _port.Text = connection.Port > 0 ? connection.Port.ToString(CultureInfo.InvariantCulture) : "";
         _folder.SelectedIndex = connection.FolderId is { } folder ? _folders.ToList().FindIndex(item => item.Id == folder) + 1 : 0;
         _favorite.IsChecked = connection.IsFavorite;
@@ -405,7 +414,7 @@ public sealed class ConnectionForm : UserControl
         var desk = protocol.IsDesk();
         _displayTab.IsVisible = kind == ConnectionKind.Screen && !desk;
         _signInTab.IsVisible = _gatewayTab.IsVisible = !desk;
-        _deskIdField.IsVisible = _deskAccountField.IsVisible = desk;
+        _deskIdField.IsVisible = _deskAccountField.IsVisible = _deskModeField.IsVisible = desk;
         _keyboardRow.IsVisible = _certificateRow.IsVisible = _monitorRow.IsVisible = _driveRow.IsVisible = _soundRow.IsVisible = protocol == ConnectionProtocol.Rdp;
         _addressRow.IsVisible = kind != ConnectionKind.Web && !desk;
         _urlField.IsVisible = kind == ConnectionKind.Web;
@@ -444,6 +453,7 @@ public sealed class ConnectionForm : UserControl
             Host = (protocol.IsDesk() ? _deskId.Text : _host.Text) ?? "",
             // No account chosen: a connection that came from another computer keeps the account it names (the business layer decides).
             DeskAccountId = !protocol.IsDesk() ? null : deskIndex >= 0 && deskIndex < _deskAccounts.Count ? _deskAccounts[deskIndex].Id : _existing?.DeskAccountId,
+            DeskViewOnly = protocol.IsDesk() && _deskMode.SelectedIndex == 1,
             Port = port,
             FolderId = folderIndex > 0 && folderIndex <= _folders.Count ? _folders[folderIndex - 1].Id : null,
             IsFavorite = _favorite.IsChecked == true,

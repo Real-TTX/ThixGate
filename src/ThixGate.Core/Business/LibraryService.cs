@@ -408,7 +408,7 @@ public static partial class LibraryService
         }
         else
         {
-            normalized = normalized with { DeskAccountId = null, DeskServerUrl = "" };
+            normalized = normalized with { DeskAccountId = null, DeskServerUrl = "", DeskViewOnly = false };
         }
 
         // A website: its address decides host and port.

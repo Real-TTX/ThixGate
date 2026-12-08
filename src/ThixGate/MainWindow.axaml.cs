@@ -445,12 +445,16 @@ public partial class MainWindow : MatWindow
         foreach (var (view, tab) in _sessionTabs)
         {
             Mark(tab, view == _shownSession);
-            if (tab.Tag is Ellipse dot)
-            {
-                dot.Use(Shape.FillProperty, view.IsConnected ? "Mat.Success" : "Mat.TextFaint");
-            }
+            var tabParts = (TabParts)tab.Tag!;
+            tabParts.Dot.Use(Shape.FillProperty, view.IsConnected ? "Mat.Success" : "Mat.TextFaint");
 
-            ToolTip.SetTip(tab, $"{view.Connection.Name} – {view.StateText}");
+            // A desk session goes outward and is in a mode: the tab says which ("Sie sehen" with an eye, "Sie steuern" with the arrow out).
+            var direction = view.DirectionText;
+            var watching = view.DeskMode == Mat.Remote.Contracts.Desk.DeskModes.View;
+            tabParts.Direction.IsVisible = direction is not null;
+            tabParts.Direction.Icon = watching ? "eye" : "arrow-right";
+            tabParts.Direction.Use(MatIcon.ForegroundProperty, watching ? "Mat.WarningText" : "Mat.SuccessText");
+            ToolTip.SetTip(tab, $"{direction ?? view.Connection.Name} – {view.StateText}");
         }
 
         static void Mark(Button tab, bool chosen)
@@ -477,6 +481,9 @@ public partial class MainWindow : MatWindow
         return tab;
     }
 
+    /// <summary>What a session's tab keeps to change later: the dot (connected or not) and the mark of a desk session's direction and mode.</summary>
+    private sealed record TabParts(Ellipse Dot, MatIcon Direction);
+
     /// <summary>A tab of a session: protocol, name, a dot for connected, the X that closes it (also the middle mouse button).</summary>
     private Button SessionTab(SessionView view)
     {
@@ -490,6 +497,7 @@ public partial class MainWindow : MatWindow
             await SessionHub.CloseAsync(view);
         };
 
+        var direction = new MatIcon { Icon = "arrow-right", Size = 14, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
         var content = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -498,11 +506,12 @@ public partial class MainWindow : MatWindow
             {
                 new MatIcon { Icon = Protocols.Of(view.Connection.Protocol).Icon, Size = 16, VerticalAlignment = VerticalAlignment.Center },
                 new TextBlock { Text = view.Connection.Name, MaxWidth = 200, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center },
+                direction,
                 dot,
                 close,
             },
         };
-        var tab = new Button { Padding = new Thickness(10, 4, 4, 4), Content = content, Tag = dot }.Themed("MatButton.Ghost");
+        var tab = new Button { Padding = new Thickness(10, 4, 4, 4), Content = content, Tag = new TabParts(dot, direction) }.Themed("MatButton.Ghost");
         AutomationProperties.SetName(tab, view.Connection.Name);
         tab.Click += (_, _) => ShowSession(view);
         tab.PointerReleased += async (_, e) =>
