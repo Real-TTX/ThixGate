@@ -390,8 +390,12 @@ public static partial class LibraryService
         // A computer behind a desk server: its Desk-ID (nine digits) on a desk account - no login, no port, no gateway of its own.
         if (protocol.IsDesk())
         {
+            // The account of this computer (by its id, else by the server address that came with the connection); one that is not here stays as it came.
+            var deskAccount = DeskServers.Resolve(normalized.DeskAccountId, normalized.DeskServerUrl);
             normalized = normalized with
             {
+                DeskAccountId = deskAccount?.Id ?? normalized.DeskAccountId,
+                DeskServerUrl = deskAccount?.ServerUrl ?? normalized.DeskServerUrl.Trim(),
                 Host = DeskApi.ParseId(normalized.Host) ?? normalized.Host,
                 Port = 0,
                 CredentialId = null,
@@ -404,7 +408,7 @@ public static partial class LibraryService
         }
         else
         {
-            normalized = normalized with { DeskAccountId = null };
+            normalized = normalized with { DeskAccountId = null, DeskServerUrl = "" };
         }
 
         // A website: its address decides host and port.
@@ -468,7 +472,7 @@ public static partial class LibraryService
 
         if (connection.Protocol.IsDesk())
         {
-            ValidateDesk(connection);
+            ValidateDesk(connection, data);
             return;
         }
 
@@ -534,7 +538,7 @@ public static partial class LibraryService
     }
 
     // "Desk-ID @ Konto": nine digits and a desk account of this computer.
-    private static void ValidateDesk(RemoteConnection connection)
+    private static void ValidateDesk(RemoteConnection connection, LibraryData data)
     {
         AccessPolicy.EnsureMatgateAllowed();
         if (DeskApi.ParseId(connection.Host) is null)
@@ -542,7 +546,10 @@ public static partial class LibraryService
             throw new BusinessException("Die Desk-ID hat neun Ziffern (zum Beispiel 123 456 789).", "DeskId");
         }
 
-        if (connection.DeskAccountId is not { } accountId || SettingsService.Get().DeskAccounts.All(account => account.Id != accountId))
+        // An account of another computer (the connection came with the cloud) may stay as it is while the rest of the connection changes.
+        var keptAsItCame = connection.DeskServerUrl.Length > 0 && data.Connections.Any(stored => stored.Id == connection.Id
+            && stored.DeskAccountId == connection.DeskAccountId && stored.DeskServerUrl == connection.DeskServerUrl);
+        if (DeskServers.Resolve(connection.DeskAccountId, connection.DeskServerUrl) is null && !keptAsItCame)
         {
             throw new BusinessException("Bitte wählen Sie das Desk-Konto, auf dem diese Desk-ID liegt (Desk › Desk-Server hinzufügen).", nameof(RemoteConnection.DeskAccountId));
         }

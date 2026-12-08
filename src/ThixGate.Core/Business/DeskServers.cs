@@ -32,6 +32,21 @@ public static class DeskServers
     public static DeskAccount? Find(Guid id) => Accounts().FirstOrDefault(account => account.Id == id);
 
     /// <summary>
+    /// The account a Desk connection means on this computer: the one with its id, else - the connection came from another computer, whose account ids
+    /// mean nothing here - the one with the same server address; null when this computer has none.
+    /// </summary>
+    public static DeskAccount? Resolve(Guid? id, string? serverUrl)
+    {
+        if (id is { } accountId && Find(accountId) is { } known)
+        {
+            return known;
+        }
+
+        var wanted = (serverUrl ?? "").Trim().TrimEnd('/');
+        return wanted.Length == 0 ? null : Accounts().FirstOrDefault(account => string.Equals(account.ServerUrl.TrimEnd('/'), wanted, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// Adds or changes an account: the address is normalised, the server must speak the Desk-API v1 (asked now), the name falls back to the
     /// server's own. Another address ends the sign-in (the token belongs to the old one).
     /// </summary>
@@ -241,11 +256,13 @@ public static class DeskServers
         account.IsSignedIn ? TokenStore.Read(account.Id.ToString("D"), account.ProtectedToken, SecretKind.Desk) : null;
 
     /// <summary>The account and its token for a session; a message when the account is gone or this computer is not signed in there.</summary>
-    internal static (DeskAccount Account, string Token) RequireSignedIn(Guid? id)
+    internal static (DeskAccount Account, string Token) RequireSignedIn(Guid? id, string? serverUrl = null)
     {
         AccessPolicy.EnsureMatgateAllowed();
-        var account = (id is { } accountId ? Find(accountId) : null)
-            ?? throw new BusinessException("Das Desk-Konto dieser Verbindung ist auf diesem Computer nicht eingerichtet (Desk › Desk-Server hinzufügen).");
+        var account = Resolve(id, serverUrl)
+            ?? throw new BusinessException(string.IsNullOrWhiteSpace(serverUrl)
+                ? "Das Desk-Konto dieser Verbindung ist auf diesem Computer nicht eingerichtet (Desk › Desk-Server hinzufügen)."
+                : $"Der Desk-Server {serverUrl} ist auf diesem Computer nicht eingerichtet (Desk › Desk-Server hinzufügen).");
         var token = ReadToken(account) ?? throw new BusinessException($"Dieser Computer ist bei „{account.Name}“ nicht angemeldet (Desk › Anmelden).");
         return (account, token);
     }

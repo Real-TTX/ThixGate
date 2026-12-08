@@ -237,6 +237,13 @@ public sealed record RemoteConnection
     /// </summary>
     public Guid? DeskAccountId { get; init; }
 
+    /// <summary>
+    /// The address of that desk server (<see cref="DeskAccount.ServerUrl"/>), kept with the connection because an account is per computer and its id
+    /// means nothing on another one: through the cloud the connection finds the account of the computer it arrives on by this address
+    /// (<c>DeskServers.Resolve</c>).
+    /// </summary>
+    public string DeskServerUrl { get; init; } = "";
+
     // ---- Kept by the app ----
 
     public DateTimeOffset? LastUsed { get; init; }

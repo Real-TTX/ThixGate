@@ -336,9 +336,9 @@ public sealed class DeskTests
         // Without nine digits or without an account of this computer it is no connection.
         var badId = Assert.Throws<BusinessException>(() => LibraryService.SaveConnection(saved with { Host = "48291530" }));
         Assert.Equal("DeskId", badId.Field);
-        var noAccount = Assert.Throws<BusinessException>(() => LibraryService.SaveConnection(saved with { DeskAccountId = null }));
+        var noAccount = Assert.Throws<BusinessException>(() => LibraryService.SaveConnection(saved with { DeskAccountId = null, DeskServerUrl = "" }));
         Assert.Equal(nameof(RemoteConnection.DeskAccountId), noAccount.Field);
-        Assert.Throws<BusinessException>(() => LibraryService.SaveConnection(saved with { DeskAccountId = Guid.NewGuid() }));
+        Assert.Throws<BusinessException>(() => LibraryService.SaveConnection(saved with { DeskAccountId = Guid.NewGuid(), DeskServerUrl = "https://other.test" }));
 
         // Another protocol keeps no desk account.
         var rdp = LibraryService.SaveConnection(saved with { Id = Guid.NewGuid(), Protocol = ConnectionProtocol.Rdp, Host = "pc.lab" });
@@ -527,6 +527,77 @@ public sealed class DeskTests
     }
 
     [Fact]
+    public async Task WhenTheSessionEndsWhileThePasswordIsAskedTheQuestionIsCancelledAndAnAnswerAfterwardsChangesNothing()
+    {
+        using var data = new TestData();
+        var account = await SignedInAsync(new FakeDeskServer());
+        var connection = DeskConnection(account);
+        using var screenServer = FakeScreenServer.Install();
+        var phases = new List<DeskPhase>();
+        var asking = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var typed = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbacks = new DeskScreenCallbacks
+        {
+            AskPassword = (_, token) =>
+            {
+                asking.TrySetResult(token);
+                return typed.Task;
+            },
+            PhaseChanged = phase => phases.Add(phase),
+        };
+
+        await using var screen = MatgateScreen.ForDesk(connection, 0, 0, new RecordingHost(), callbacks);
+        var connecting = screen.ConnectAsync(CancellationToken.None);
+        var far = await screenServer.Far;
+        await FakeScreenServer.Receive(far);
+        await FakeScreenServer.Send(far, DeskOps.Auth, new() { ["passwordRequired"] = true });
+        var token = await asking.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(token.IsCancellationRequested);
+
+        // The server's deadline: the question goes away with the session.
+        await FakeScreenServer.Send(far, DeskOps.Denied, new() { ["reason"] = DeskDeniedReasons.Timeout });
+        await Assert.ThrowsAsync<DeskDeniedException>(() => connecting.WaitAsync(TimeSpan.FromSeconds(5)));
+        for (var until = DateTime.UtcNow.AddSeconds(5); !token.IsCancellationRequested && DateTime.UtcNow < until;)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.True(token.IsCancellationRequested);
+
+        // A password typed in the dead session: no "waiting for the answer", nothing sent.
+        typed.SetResult("xk7p2q");
+        await Task.Delay(200);
+        Assert.Equal(DeskPhase.PasswordNeeded, phases.Last());
+        Assert.DoesNotContain(DeskPhase.WaitingForConfirmation, phases);
+        Assert.Equal(DeskPhase.PasswordNeeded, screen.Phase);
+    }
+
+    [Fact]
+    public async Task TheOtherComputerGoingAwayAfterThePictureEndsTheSessionInGerman()
+    {
+        using var data = new TestData();
+        var account = await SignedInAsync(new FakeDeskServer());
+        var connection = DeskConnection(account);
+        using var screenServer = FakeScreenServer.Install();
+        var (callbacks, _, _) = Callbacks(_ => "x");
+
+        await using var screen = MatgateScreen.ForDesk(connection, 0, 0, new RecordingHost(), callbacks);
+        var connecting = screen.ConnectAsync(CancellationToken.None);
+        var far = await screenServer.Far;
+        await FakeScreenServer.Receive(far);
+        await FakeScreenServer.Send(far, DeskOps.Auth, new() { ["passwordRequired"] = false });
+        await FakeScreenServer.Send(far, DeskOps.Accepted, new());
+        await FakeScreenServer.Send(far, "screen.ready", new() { ["width"] = 2, ["height"] = 2 });
+        await connecting.WaitAsync(TimeSpan.FromSeconds(5));
+        var running = screen.RunAsync(CancellationToken.None);
+
+        await FakeScreenServer.Send(far, "screen.error", new() { ["message"] = "The connection to the host was lost." });
+
+        var reason = await running.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Der andere PC ist nicht mehr mit dem Server verbunden.", reason);
+    }
+
+    [Fact]
     public async Task GivingUpAtThePasswordEndsTheConnectionWithoutAnError()
     {
         using var data = new TestData();
@@ -584,7 +655,7 @@ public sealed class DeskTests
         Assert.Contains("nicht angemeldet", notSignedIn.Message, StringComparison.Ordinal);
 
         // The account is per computer: a connection that came with the cloud and names none of this computer's.
-        var foreign = connection with { DeskAccountId = Guid.NewGuid() };
+        var foreign = connection with { DeskAccountId = Guid.NewGuid(), DeskServerUrl = "" };
         var unknown = Assert.Throws<BusinessException>(() => MatgateScreen.ForDesk(foreign, 0, 0, new RecordingHost(), callbacks));
         Assert.Contains("nicht eingerichtet", unknown.Message, StringComparison.Ordinal);
         Assert.Throws<BusinessException>(() => MatgateScreen.ForDesk(connection with { Host = "12" }, 0, 0, new RecordingHost(), callbacks));

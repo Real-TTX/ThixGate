@@ -280,8 +280,8 @@ public sealed class ConnectionForm : UserControl
         _protocol.SelectedIndex = (int)connection.Protocol;
         _host.Text = connection.Protocol.IsDesk() ? "" : connection.Host;
         _deskId.Text = connection.Protocol.IsDesk() ? Mat.Remote.Contracts.Desk.DeskApi.FormatId(connection.Host) : "";
-        _deskAccount.SelectedIndex = connection.DeskAccountId is { } deskAccountId
-            ? _deskAccounts.ToList().FindIndex(item => item.Id == deskAccountId)
+        _deskAccount.SelectedIndex = connection.DeskAccountId is not null || connection.DeskServerUrl.Length > 0
+            ? _deskAccounts.ToList().FindIndex(item => item.Id == DeskServers.Resolve(connection.DeskAccountId, connection.DeskServerUrl)?.Id)
             : _deskAccounts.Count == 1 ? 0 : -1;
         _port.Text = connection.Port > 0 ? connection.Port.ToString(CultureInfo.InvariantCulture) : "";
         _folder.SelectedIndex = connection.FolderId is { } folder ? _folders.ToList().FindIndex(item => item.Id == folder) + 1 : 0;
@@ -442,7 +442,8 @@ public sealed class ConnectionForm : UserControl
             Name = _name.Text ?? "",
             Protocol = protocol,
             Host = (protocol.IsDesk() ? _deskId.Text : _host.Text) ?? "",
-            DeskAccountId = protocol.IsDesk() && deskIndex >= 0 && deskIndex < _deskAccounts.Count ? _deskAccounts[deskIndex].Id : null,
+            // No account chosen: a connection that came from another computer keeps the account it names (the business layer decides).
+            DeskAccountId = !protocol.IsDesk() ? null : deskIndex >= 0 && deskIndex < _deskAccounts.Count ? _deskAccounts[deskIndex].Id : _existing?.DeskAccountId,
             Port = port,
             FolderId = folderIndex > 0 && folderIndex <= _folders.Count ? _folders[folderIndex - 1].Id : null,
             IsFavorite = _favorite.IsChecked == true,

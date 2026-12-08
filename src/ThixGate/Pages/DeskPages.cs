@@ -135,7 +135,7 @@ public sealed class DeskPage : UserControl
 
     private static Control Row(DeskAccount account)
     {
-        var uses = LibraryService.Connections().Count(connection => connection.Protocol.IsDesk() && connection.DeskAccountId == account.Id);
+        var uses = LibraryService.Connections().Count(connection => connection.Protocol.IsDesk() && DeskServers.Resolve(connection.DeskAccountId, connection.DeskServerUrl)?.Id == account.Id);
         var details = new List<string> { account.ServerUrl };
         if (account.IsSignedIn)
         {
@@ -190,7 +190,7 @@ public sealed class DeskForm : UserControl
         [
             _layout.Fields.Add(nameof(DeskAccount.Name), "Name", _name, "Leer: der Name, den der Server selbst nennt.", general),
             _layout.Fields.Add(nameof(DeskAccount.ServerUrl), "Adresse", _url, "Die Adresse des Servers (Matgate ab 0.66, MatDesk, MatRemote); ThixGate prüft beim Speichern, ob er Desk spricht.", general),
-            FormFields.Row("Anmeldung", "Anmelden öffnet den Server im Browser: dort meldest du dich wie gewohnt an und lässt ThixGate auf diesem Computer zu. Abmelden geht auch auf dem Server in den Einstellungen unter Geräte.", _signInState, isLast: true),
+            FormFields.Row("Anmeldung", "Anmelden öffnet den Server im Browser: dort meldest du dich wie gewohnt an und lässt diesen Computer für die Fernwartung zu (der Server nennt die App „ThixDesk“, weil die Desk-API nur diese Anmeldung kennt). Abmelden geht auch auf dem Server in den Einstellungen unter Geräte.", _signInState, isLast: true),
         ]);
 
         _layout.Extra.Children.AddRange([_signIn, _check]);
@@ -280,7 +280,7 @@ public sealed class DeskForm : UserControl
                 return;
             }
 
-            show($"Bitte im Browser bei „{account.Name}“ anmelden und ThixGate zulassen …", InfoSeverity.Info);
+            show($"Bitte im Browser bei „{account.Name}“ anmelden und den Zugriff für die Fernwartung zulassen (der Server nennt ihn „ThixDesk“) …", InfoSeverity.Info);
             var signedIn = await DeskServers.SignInAsync(account.Id, Ui.OpenExternal);
             show($"Bei „{account.Name}“ angemeldet als {signedIn.UserName}.", InfoSeverity.Success);
         }
@@ -292,7 +292,7 @@ public sealed class DeskForm : UserControl
 
     public static async Task<bool> DeleteAsync(Control owner, DeskAccount account, Action<string, InfoSeverity> show)
     {
-        var uses = LibraryService.Connections().Count(connection => connection.Protocol.IsDesk() && connection.DeskAccountId == account.Id);
+        var uses = LibraryService.Connections().Count(connection => connection.Protocol.IsDesk() && DeskServers.Resolve(connection.DeskAccountId, connection.DeskServerUrl)?.Id == account.Id);
         var message = uses == 0
             ? $"„{account.Name}“ wird von diesem Computer entfernt."
             : $"„{account.Name}“ wird entfernt. {uses} Desk-Verbindung(en) bleiben in der Bibliothek, verbinden aber erst wieder, wenn ein Konto für sie gewählt ist.";

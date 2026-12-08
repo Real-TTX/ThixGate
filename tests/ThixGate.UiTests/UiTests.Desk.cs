@@ -287,7 +287,19 @@ public sealed partial class UiTests
         WaitUntil(() => second.StateText == "Getrennt", window);
         Assert.Equal("Abgebrochen.", second.OverlayText);
 
+        // The session ends while the dialog is open (the server's deadline): the dialog closes by itself and the view says so.
         screenAgain.Dispose();
+        var thirdServer = FakeDeskScreen.Install();
+        var third = SessionHub.Open(LibraryService.FindConnection(SampleData.KasseHamburgId)!);
+        var farThird = PumpTask(thirdServer.Far, window);
+        var helloThird = PumpTask(FakeDeskScreen.Receive(farThird), window);
+        PumpTask(FakeDeskScreen.Send(farThird, DeskOps.Auth, new() { ["session"] = helloThird.Data["session"]!.GetValue<string>(), ["passwordRequired"] = true }), window);
+        WaitUntil(() => PasswordDialog.Current is not null, window);
+        PumpTask(FakeDeskScreen.Send(farThird, DeskOps.Denied, new() { ["session"] = helloThird.Data["session"]!.GetValue<string>(), ["reason"] = "timeout" }), window);
+        WaitUntil(() => PasswordDialog.Current is null, window);
+        WaitUntil(() => third.StateText == "Keine Antwort", window);
+
+        thirdServer.Dispose();
         SessionHub.CloseAll();
         window.Close();
     }

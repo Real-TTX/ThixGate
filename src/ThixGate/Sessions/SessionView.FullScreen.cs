@@ -225,7 +225,7 @@ public sealed partial class SessionView
         information.Click += (_, _) => ShowFromBar(_status.Flyout);
         menu.Items.Add(information);
 
-        if (IsScreenKind)
+        if (IsScreenKind && !IsDesk)
         {
             var display = new MenuItem { Header = "Anzeige …", Icon = new IconLabel { Icon = "sliders" } };
             display.Click += (_, _) => ShowFromBar(_display.Flyout);
@@ -237,6 +237,10 @@ public sealed partial class SessionView
             _soundItem.Icon = new IconLabel { Icon = "bell" };
             _soundItem.Click += (_, _) => SetSound(!_soundOn);
             menu.Items.Add(_soundItem);
+        }
+
+        if (_connection.Protocol is ConnectionProtocol.Rdp or ConnectionProtocol.Desk)
+        {
             var secureAttention = new MenuItem { Header = "Strg+Alt+Entf senden", Icon = new IconLabel { Icon = "keyboard" } };
             secureAttention.Click += (_, _) =>
             {

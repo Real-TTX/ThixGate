@@ -92,7 +92,7 @@ public sealed partial class MatgateScreen
             throw new BusinessException("Die Desk-ID hat neun Ziffern (zum Beispiel 123 456 789).", nameof(RemoteConnection.Host));
         }
 
-        var (account, token) = DeskServers.RequireSignedIn(connection.DeskAccountId);
+        var (account, token) = DeskServers.RequireSignedIn(connection.DeskAccountId, connection.DeskServerUrl);
         var session = "d" + Guid.NewGuid().ToString("N");
         var desk = new DeskMode(account, deskId, connection.Name.Length > 0 ? connection.Name : DeskApi.FormatId(deskId), session, callbacks);
         return new MatgateScreen(DeskUri(account.ServerUrl, deskId, session, fitWidth, fitHeight), token, desk, host);
@@ -157,6 +157,15 @@ public sealed partial class MatgateScreen
         await SendAsync(DeskOps.Hello, ToData(new DeskHello(_desk!.Session)));
     }
 
+    // What the server says when the other computer goes away or cannot share (its English words, Matgate's DeskRelay), in German; anything else stays as it is.
+    internal static string DeskErrorText(string message) => message switch
+    {
+        "The connection to the host was lost." => DeniedText(DeskDeniedReasons.Gone),
+        "This host does not share its screen." => "Der andere PC gibt seinen Bildschirm nicht frei.",
+        "Cancelled." => "Die Verbindung wurde abgebrochen.",
+        _ => message,
+    };
+
     private string DeskEndedText() => $"„{_desk!.Account.Name}“ hat die Sitzung beendet.";
 
     private string DeskLostText() => $"Die Verbindung zu „{_desk!.Account.Name}“ ist abgerissen.";
@@ -189,7 +198,17 @@ public sealed partial class MatgateScreen
             var failed = _askedBefore;
             _askedBefore = true;
             SetPhase(DeskPhase.PasswordNeeded);
-            var password = await desk.Callbacks.AskPassword(new DeskPasswordPrompt(failed, attemptsLeft), _stop.Token);
+
+            // The question closes when the session ends (the server's deadline, the other computer going away, the line breaking, the
+            // viewer closing): what is typed after that goes nowhere and moves nothing.
+            using var asking = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+            _ = _ended.Task.ContinueWith(_ => CancelQuietly(asking), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            var password = await desk.Callbacks.AskPassword(new DeskPasswordPrompt(failed, attemptsLeft), asking.Token);
+            if (_ended.Task.IsCompleted)
+            {
+                return;
+            }
+
             if (password is null)
             {
                 _ready.TrySetCanceled();
@@ -206,6 +225,17 @@ public sealed partial class MatgateScreen
         }
     }
 
+    private static void CancelQuietly(CancellationTokenSource source)
+    {
+        try
+        {
+            source.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
     // desk.denied ends the session before there is a picture: what ConnectAsync throws, so the session view can say why.
     private string DeskDenied(JsonObject data)
     {
@@ -216,6 +246,11 @@ public sealed partial class MatgateScreen
 
     private void SetPhase(DeskPhase phase)
     {
+        if (_ended.Task.IsCompleted)
+        {
+            return;
+        }
+
         Phase = phase;
         _desk?.Callbacks.PhaseChanged?.Invoke(phase);
     }

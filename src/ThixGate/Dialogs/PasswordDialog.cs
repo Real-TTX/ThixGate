@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using MatDesktop;
 using ThixGate.Controls;
 using ThixGate.Core.Business;
@@ -76,10 +77,15 @@ public sealed class PasswordDialog : MatWindow
         Close();
     }
 
-    /// <summary>The password typed; null when cancelled.</summary>
-    public static async Task<string?> AskAsync(Window? owner, string computer, DeskPasswordPrompt prompt)
+    /// <summary>The password typed; null when cancelled or when <paramref name="cancellationToken"/> ends (the session is over: the dialog closes by itself).</summary>
+    public static async Task<string?> AskAsync(Window? owner, string computer, DeskPasswordPrompt prompt, CancellationToken cancellationToken = default)
     {
         var dialog = new PasswordDialog(computer, prompt);
+        using var closing = cancellationToken.Register(() => Dispatcher.UIThread.Post(() =>
+        {
+            dialog._answer = null;
+            dialog.Close();
+        }));
         if (owner is { IsVisible: true })
         {
             await dialog.ShowDialog(owner);

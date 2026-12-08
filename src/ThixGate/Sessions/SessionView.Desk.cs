@@ -26,7 +26,7 @@ public sealed partial class SessionView
     };
 
     private async Task<string?> AskDeskPasswordAsync(DeskPasswordPrompt prompt, CancellationToken cancellationToken) =>
-        await Dispatcher.UIThread.InvokeAsync(() => PasswordDialog.AskAsync(Ui.WindowOf(this), _connection.Name, prompt));
+        await Dispatcher.UIThread.InvokeAsync(() => PasswordDialog.AskAsync(Ui.WindowOf(this), _connection.Name, prompt, cancellationToken));
 
     /// <summary>The other computer (or the server) said no: "Abgelehnt" when the person there declined, else what went wrong.</summary>
     private void Denied(DeskDeniedException exception)

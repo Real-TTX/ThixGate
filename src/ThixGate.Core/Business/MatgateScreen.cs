@@ -256,6 +256,11 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
                 if (op == "screen.error")
                 {
                     reason = ScreenText(data, "message") ?? "Matgate konnte die Sitzung nicht öffnen.";
+                    if (_desk is not null)
+                    {
+                        reason = DeskErrorText(reason);
+                    }
+
                     _ready.TrySetException(new ScreenException(reason));
                     break;
                 }

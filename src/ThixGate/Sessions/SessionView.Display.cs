@@ -54,7 +54,7 @@ public sealed partial class SessionView
     {
         if (IsDesk)
         {
-            return $"Desk · {(_connection.DeskAccountId is { } deskId && DeskServers.Find(deskId) is { } deskAccount ? deskAccount.Name : "Desk-Server")}";
+            return $"Desk · {(DeskServers.Resolve(_connection.DeskAccountId, _connection.DeskServerUrl)?.Name ?? "Desk-Server")}";
         }
 
         if (_connection.Via == ConnectVia.Direct)
