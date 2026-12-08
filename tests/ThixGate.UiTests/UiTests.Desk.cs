@@ -286,6 +286,7 @@ public sealed partial class UiTests
         PasswordDialog.Current!.Answer(null);
         WaitUntil(() => second.StateText == "Getrennt", window);
         Assert.Equal("Abgebrochen.", second.OverlayText);
+        SessionHub.CloseAll();
 
         // The session ends while the dialog is open (the server's deadline): the dialog closes by itself and the view says so.
         screenAgain.Dispose();
