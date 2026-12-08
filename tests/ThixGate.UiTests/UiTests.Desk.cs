@@ -305,6 +305,148 @@ public sealed partial class UiTests
         window.Close();
     }
 
+    [AvaloniaFact]
+    public void A_watching_desk_session_shows_its_mode_asks_for_control_and_says_the_answers_in_words()
+    {
+        using var data = new TestData();
+        SampleData.Create();
+        SampleData.CreateDesk();
+        SignInSampleDesk();
+        using var screenServer = FakeDeskScreen.Install();
+        SettingsService.Update(settings => settings with { OpenSessionIn = OpenSessionIn.Tab, ConfirmCloseSession = false });
+        var window = Open(1280, 820);
+        var connection = LibraryService.SaveConnection(LibraryService.FindConnection(SampleData.KasseHamburgId)! with { DeskViewOnly = true });
+        var view = SessionHub.Open(connection);
+        Settle(window);
+
+        // The hello asks for "Nur ansehen"; the person at the other computer says yes to watching.
+        var far = PumpTask(screenServer.Far, window);
+        var hello = PumpTask(FakeDeskScreen.Receive(far), window);
+        Assert.Equal(DeskModes.View, hello.Data["mode"]!.GetValue<string>());
+        var session = hello.Data["session"]!.GetValue<string>();
+        Assert.False(view.ModePill.IsVisible);
+        PumpTask(FakeDeskScreen.Send(far, DeskOps.Auth, new() { ["session"] = session, ["passwordRequired"] = false }), window);
+        PumpTask(FakeDeskScreen.Send(far, DeskOps.Accepted, new() { ["session"] = session, ["mode"] = "view" }), window);
+        PumpTask(FakeDeskScreen.Send(far, "screen.ready", new() { ["width"] = 640, ["height"] = 360 }), window);
+        WaitUntil(() => view.IsConnected, window);
+        PumpTask(FakeDeskScreen.Send(far, DeskOps.Mode, new() { ["session"] = session, ["mode"] = "view", ["reason"] = "start" }), window);
+        var pixels = new byte[640 * 360 * 4];
+        for (var index = 0; index < pixels.Length; index += 4)
+        {
+            (pixels[index], pixels[index + 1], pixels[index + 2]) = ((byte)(40 + index / 12000), (byte)(70 + index / 9000), 150);
+        }
+
+        PumpTask(FakeDeskScreen.Send(far, ScreenTiles.Op, new() { ["seq"] = 1, ["key"] = true, ["format"] = ScreenTiles.Format, ["x"] = 0, ["y"] = 0, ["width"] = 640, ["height"] = 360, ["screenWidth"] = 640, ["screenHeight"] = 360 }, ScreenTiles.Pack(pixels, 640 * 4, 0, 0, 640, 360)), window);
+        Assert.Equal("screen.ack", PumpTask(FakeDeskScreen.Receive(far), window).Op);
+        WaitUntil(() => view.HasPicture, window);
+
+        // The badge, the direction and the button say it: watching.
+        WaitUntil(() => view.ModePill.IsVisible, window);
+        Assert.Equal(("Nur ansehen", DeskModes.View, "Sie sehen Kasse Hamburg"), (view.ModePill.Text, view.DeskMode, view.DirectionText));
+        Assert.True(view.RequestControlButton.IsVisible);
+        Assert.Contains("Sie sehen Kasse Hamburg", ToolTip.GetTip(window.SessionTabs.Last())?.ToString(), StringComparison.Ordinal);
+        Save(window, "desk-view");
+
+        // Nothing typed or clicked reaches the other computer while watching: the next thing it gets is the request.
+        view.SendInput(new() { ["t"] = "k", ["s"] = 30, ["d"] = 1 });
+        view.SendInput(new() { ["t"] = "m", ["x"] = 3, ["y"] = 4 });
+        view.RequestControlButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal(DeskOps.RequestControl, PumpTask(FakeDeskScreen.Receive(far), window).Op);
+        Assert.False(view.RequestControlButton.IsEnabled);
+        Assert.True(view.Notice.IsVisible);
+
+        // No: said in words, and the button is there again.
+        PumpTask(FakeDeskScreen.Send(far, DeskOps.Mode, new() { ["session"] = session, ["mode"] = "view", ["reason"] = "declined" }), window);
+        WaitUntil(() => view.RequestControlButton.IsEnabled, window);
+        Assert.Contains("abgelehnt", view.Notice.Text, StringComparison.Ordinal);
+        Assert.Equal(DeskModes.View, view.DeskMode);
+
+        // Yes: controlling - the badge is green, the button gone, input goes.
+        view.RequestControlButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal(DeskOps.RequestControl, PumpTask(FakeDeskScreen.Receive(far), window).Op);
+        PumpTask(FakeDeskScreen.Send(far, DeskOps.Mode, new() { ["session"] = session, ["mode"] = "control", ["reason"] = "granted" }), window);
+        WaitUntil(() => view.DeskMode == DeskModes.Control, window);
+        Assert.Equal(("Steuern", "Sie steuern Kasse Hamburg"), (view.ModePill.Text, view.DirectionText));
+        Assert.False(view.RequestControlButton.IsVisible);
+        Assert.Contains("Steuerung erlaubt", view.Notice.Text, StringComparison.Ordinal);
+        Assert.Contains("Sie steuern Kasse Hamburg", ToolTip.GetTip(window.SessionTabs.Last())?.ToString(), StringComparison.Ordinal);
+        view.SendInput(new() { ["t"] = "k", ["s"] = 30, ["d"] = 1 });
+        Assert.Equal("screen.input", PumpTask(FakeDeskScreen.Receive(far), window).Op);
+        Save(window, "desk-control");
+
+        // The person takes control back: watching again, the session stays.
+        PumpTask(FakeDeskScreen.Send(far, DeskOps.Mode, new() { ["session"] = session, ["mode"] = "view", ["reason"] = "revoked" }), window);
+        WaitUntil(() => view.DeskMode == DeskModes.View, window);
+        Assert.Contains("zurückgenommen", view.Notice.Text, StringComparison.Ordinal);
+        Assert.True(view.IsConnected);
+        Assert.True(view.RequestControlButton.IsVisible);
+
+        SessionHub.CloseAll();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_host_that_cannot_be_only_watched_says_so_and_the_session_can_control_instead()
+    {
+        using var data = new TestData();
+        SampleData.Create();
+        SampleData.CreateDesk();
+        SignInSampleDesk();
+        using var screenServer = FakeDeskScreen.Install();
+        SettingsService.Update(settings => settings with { OpenSessionIn = OpenSessionIn.Tab, ConfirmCloseSession = false });
+        var window = Open(1280, 820);
+        var view = SessionHub.Open(LibraryService.SaveConnection(LibraryService.FindConnection(SampleData.KasseHamburgId)! with { DeskViewOnly = true }));
+        var far = PumpTask(screenServer.Far, window);
+        var hello = PumpTask(FakeDeskScreen.Receive(far), window);
+        PumpTask(FakeDeskScreen.Send(far, DeskOps.Denied, new() { ["session"] = hello.Data["session"]!.GetValue<string>(), ["reason"] = DeskDeniedReasons.ViewUnsupported }), window);
+        WaitUntil(() => view.StateText == "Nur ansehen nicht möglich", window);
+        Assert.Contains("stattdessen steuern", view.OverlayText, StringComparison.Ordinal);
+        Assert.True(view.ControlInsteadButton.IsVisible);
+        Save(window, "desk-view-unsupported");
+
+        // "Stattdessen steuern": the next hello asks for control; the connection itself stays "Nur ansehen".
+        screenServer.Dispose();
+        using var again = FakeDeskScreen.Install();
+        view.ControlInsteadButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var farAgain = PumpTask(again.Far, window);
+        var helloAgain = PumpTask(FakeDeskScreen.Receive(farAgain), window);
+        Assert.Equal(DeskModes.Control, helloAgain.Data["mode"]!.GetValue<string>());
+        Assert.False(view.ControlInsteadButton.IsVisible);
+        Assert.True(LibraryService.FindConnection(SampleData.KasseHamburgId)!.DeskViewOnly);
+
+        SessionHub.CloseAll();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_connection_form_chooses_between_steuern_and_nur_ansehen_for_a_desk_connection()
+    {
+        using var data = new TestData();
+        SampleData.Create();
+        SampleData.CreateDesk();
+        var window = Open();
+        window.ShowConnectionForm(SampleData.KasseHamburgId);
+        Settle(window);
+        var form = window.ConnectionForm;
+        Assert.True(form.DeskModeChoice.IsEffectivelyVisible);
+        Assert.Equal(0, form.DeskModeChoice.SelectedIndex);
+
+        form.DeskModeChoice.SelectedIndex = 1;
+        form.Layout.Save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Settle(window);
+        Assert.True(LibraryService.FindConnection(SampleData.KasseHamburgId)!.DeskViewOnly);
+
+        window.ShowConnectionForm(SampleData.KasseHamburgId);
+        Settle(window);
+        Assert.Equal(1, window.ConnectionForm.DeskModeChoice.SelectedIndex);
+
+        // Other protocols have no such choice.
+        window.ConnectionForm.ProtocolChoice.SelectedIndex = (int)ConnectionProtocol.Rdp;
+        Settle(window);
+        Assert.False(window.ConnectionForm.DeskModeChoice.IsEffectivelyVisible);
+        window.Close();
+    }
+
     private sealed class DelegatingFake(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(answer(request));

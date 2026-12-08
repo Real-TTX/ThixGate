@@ -75,7 +75,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         // The message of the session in the middle of the picture, and when it ended "Neu verbinden" right below it (as in Matgate).
         _reconnect.HorizontalAlignment = HorizontalAlignment.Center;
         _overlayCard.Use(Border.BackgroundProperty, "Mat.Surface").Use(Border.BorderBrushProperty, "Mat.Border");
-        _overlayCard.Child = new StackPanel { Spacing = 16, Children = { _overlay, _reconnect } };
+        _overlayCard.Child = new StackPanel { Spacing = 16, Children = { _overlay, _controlInstead, _reconnect } };
         _secureAttention.Click += (_, _) =>
         {
             _backend?.SecureAttention();
@@ -95,7 +95,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         {
             Margin = new Thickness(12, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new ActionBar { Children = { _display, _sound, _secureAttention, _fullScreen, _dock, _disconnect } },
+            Child = new ActionBar { Children = { _requestControl, _modePill, _display, _sound, _secureAttention, _fullScreen, _dock, _disconnect } },
         };
         var pill = new Border { Margin = new Thickness(0, 0, 12, 0), Child = _pill, VerticalAlignment = VerticalAlignment.Center };
         bar.Children.Add(Ui.Docked(buttons, Dock.Right));
@@ -116,7 +116,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         }
         else if (connection.Protocol.IsScreen())
         {
-            _surface.Child = new Panel { Children = { _image, _perf, _overlayCard, BuildFullBar() } };
+            _surface.Child = new Panel { Children = { _image, _perf, _overlayCard, _notice, BuildFullBar() } };
         }
         else
         {
@@ -135,6 +135,8 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
 
             _surface.Child = new Panel { Children = { _panel.View, _overlayCard, BuildFullBar() } };
         }
+
+        InitDesk();
 
         // What only a remote desktop has: Anzeige, Ton.
         _display.IsVisible = IsScreen && !IsDesk;
@@ -330,6 +332,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         _run = new CancellationTokenSource();
         var token = _run.Token;
         _reconnect.IsVisible = false;
+        ResetDesk(true);
         ShowState("Verbinde …", "refresh", Tone.Accent, $"Verbinde mit {Protocols.Address(_connection)} …");
         _ = Task.Run(() => _panel is not null ? RunPanelAsync(token) : _terminal is null ? RunAsync(token) : RunSshAsync(token), token);
     }
@@ -342,7 +345,10 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         {
             // Over several monitors of this computer when the connection (or the settings) say so - the window spans them (SessionHub).
             var monitors = await Dispatcher.UIThread.InvokeAsync(() => SessionDisplay.MonitorsFor(_connection, SessionHub.AvailableMonitors()));
-            backend = await SessionTargets.BackendAsync(_connection, login, _wantedWidth, _wantedHeight, this, token, monitors, IsDesk ? DeskCallbacks() : null);
+            // "Stattdessen steuern": the one try after "Nur ansehen" was not possible controls (the connection stays as it is).
+            var target = IsDesk && _deskForceControl ? _connection with { DeskViewOnly = false } : _connection;
+            _deskForceControl = false;
+            backend = await SessionTargets.BackendAsync(target, login, _wantedWidth, _wantedHeight, this, token, monitors, IsDesk ? DeskCallbacks() : null);
             _backend = backend;
             await backend.ConnectAsync(token);
             LibraryService.MarkUsed(_connection.Id);
@@ -534,6 +540,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         _audio.Stop();
         _fetching?.Cancel();
         _reconnect.IsVisible = true;
+        ResetDesk(false);
         ShowState("Getrennt", "x-circle", Tone.Muted, message);
     }
 

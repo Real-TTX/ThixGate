@@ -102,9 +102,9 @@ public sealed partial class SessionView
             : _connection.Via == ConnectVia.Direct
             ? ("link", "Direkt", "Mat.TextMuted")
             : _connection.SessionOnMatgate ? ("server", "Sitzung auf Matgate", "Mat.AccentText") : ("route", "Über Matgate", "Mat.AccentText");
-        var label = new IconLabel { Icon = icon, Text = text };
-        label.Use(TemplatedControl.ForegroundProperty, tone);
-        _route.Child = label;
+        _routeLabel = new IconLabel { Icon = icon, Text = text };
+        _routeLabel.Use(TemplatedControl.ForegroundProperty, tone);
+        _route.Child = _routeLabel;
         _route.Padding = new Thickness(8, 2);
         _route.CornerRadius = new CornerRadius(999);
         _route.VerticalAlignment = VerticalAlignment.Center;

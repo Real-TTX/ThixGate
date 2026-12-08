@@ -1,7 +1,7 @@
 namespace ThixGate.Core.Models;
 
 /// <summary>
-/// A server that speaks the Desk-API v1 (Matgate, MatDesk or MatRemote; docs/thixdesk-plan.md in Matgate), as this computer knows it.
+/// A server that speaks the Desk-API v1 (Matgate or MatDesk; docs/thixdesk-plan.md in Matgate), as this computer knows it.
 /// Found by <c>GET /app/api/desk/info</c>; after the sign-in in the browser (<c>/app/authorize</c>, <c>client_id=thixdesk</c> - the Desk-API
 /// takes no other app's token) it has a device there. The device token is stored protected (Windows DPAPI value in
 /// <see cref="ProtectedToken"/>, macOS Keychain), never in clear. Per computer: it does not sync.
@@ -16,11 +16,20 @@ public sealed record DeskAccount
     /// <summary>https://desk.example.com</summary>
     public string ServerUrl { get; init; } = "";
 
-    /// <summary>What the server is: "matgate", "matdesk" or "matremote" (from <c>/app/api/desk/info</c>).</summary>
+    /// <summary>What the server is: "matgate" or "matdesk" (from <c>/app/api/desk/info</c>).</summary>
     public string Kind { get; init; } = "";
 
     /// <summary>The version the server answered at the last check.</summary>
     public string Version { get; init; } = "";
+
+    /// <summary>
+    /// What the server said it can carry at the last check (<c>features</c> of <c>/app/api/desk/info</c>: "viewmode", "pcid", ...). Empty for an account
+    /// saved before ThixGate knew them: the session then asks the server again when it needs to know (<see cref="CanViewOnly"/>).
+    /// </summary>
+    public IReadOnlyList<string> Features { get; init; } = [];
+
+    /// <summary>The server knows the modes "Steuern" and "Nur ansehen" (Desk-API feature <c>viewmode</c>: Matgate 0.71, a MatDesk with it).</summary>
+    public bool CanViewOnly => Features.Contains(Mat.Remote.Contracts.Desk.DeskApi.FeatureViewMode, StringComparer.Ordinal);
 
     public DateTimeOffset? LastChecked { get; init; }
 

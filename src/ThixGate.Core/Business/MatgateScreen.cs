@@ -147,7 +147,16 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
         }
     }
 
-    public void Input(JsonObject data) => Post("screen.input", data);
+    // Watching a desk session (mode "view"): nothing goes to the other computer - the host and the server would drop it, this is so that nothing is sent for nothing.
+    private bool Watching => _desk is not null && _mode == DeskModes.View;
+
+    public void Input(JsonObject data)
+    {
+        if (!Watching)
+        {
+            Post("screen.input", data);
+        }
+    }
 
     public void Resize(int width, int height)
     {
@@ -170,7 +179,13 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
     public Task<ClipPiece> ClipReadAsync(string token, int index, long offset, CancellationToken cancellationToken) =>
         Task.FromException<ClipPiece>(new ScreenException("Die Zwischenablage einer Sitzung auf Matgate gibt es noch nicht."));
 
-    public void SecureAttention() => Post("screen.sas", []);
+    public void SecureAttention()
+    {
+        if (!Watching)
+        {
+            Post("screen.sas", []);
+        }
+    }
 
     public void SoundEnabled(bool on)
     {
@@ -285,7 +300,7 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
     {
         switch (op)
         {
-            case DeskOps.Auth or DeskOps.Accepted when _desk is not null:
+            case DeskOps.Auth or DeskOps.Accepted or DeskOps.Mode when _desk is not null:
                 HandleDesk(op, data);
                 break;
             case "screen.ready":

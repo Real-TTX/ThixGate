@@ -19,11 +19,17 @@ public sealed class SessionWindow : Window
     private bool _restoreFullScreen;
     private bool _minimizing;
 
+    // A desk session says its direction and mode in the title ("Sie steuern Kasse – Desk – ThixGate").
+    private static string TitleOf(SessionView view, string protocol) => $"{view.DirectionText ?? view.Connection.Name} – {protocol} – ThixGate";
+
     internal SessionWindow(SessionView view)
     {
         View = view;
         var (protocol, _) = Protocols.Of(view.Connection.Protocol);
-        Title = $"{view.Connection.Name} – {protocol} – ThixGate";
+        Title = TitleOf(view, protocol);
+        EventHandler retitle = (_, _) => Ui.Post(() => Title = TitleOf(view, protocol));
+        view.StateChanged += retitle;
+        Closed += (_, _) => view.StateChanged -= retitle;
         Icon = Ui.AppIcon;
         Width = 1280;
         Height = 800;
