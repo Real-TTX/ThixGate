@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!--
-    ThixGate app icon, full detail (48 px and larger), in the style of the Thix apps (a solid white object with depth, as the
+    MatGate app icon, full detail (48 px and larger), in the style of the Thix apps (a solid white object with depth, as the
     clipboard of ThixClip): a gate - a white arch on two pillars - with a dark passage and a chevron going through it, the screen of
     the remote machine behind it (translucent). On an indigo tile. Geometry on a 256 grid;
     tools/render-icons.js renders the PNG, ICO and ICNS files from it.

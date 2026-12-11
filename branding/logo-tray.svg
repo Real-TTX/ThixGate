@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 256 256">
   <!--
-    ThixGate tray / menu bar glyph (16-22 px): one colour, no tile - the solid gate with its passage cut out and the chevron in it.
+    MatGate tray / menu bar glyph (16-22 px): one colour, no tile - the solid gate with its passage cut out and the chevron in it.
     On macOS it is a template image (black + alpha; the menu bar colours it), on Windows the app uses the small icon instead.
   -->
   <path fill="#000000" fill-rule="evenodd" d="M24 216V124A104 104 0 0 1 232 124V216A20 20 0 0 1 212 236H44A20 20 0 0 1 24 216ZM80 236V140A48 48 0 0 1 176 140V236Z"/>

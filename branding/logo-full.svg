@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200">
-  <!-- ThixGate full logo: app icon + word mark ("Thix" ink, "Gate" brand indigo). For headers, README, about pages. -->
+  <!-- MatGate full logo: app icon + word mark ("Thix" ink, "Gate" brand indigo). For headers, README, about pages. -->
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="0.4" y2="1">
       <stop offset="0" stop-color="#8F86FF"/>

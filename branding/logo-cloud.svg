@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!--
-    The cloud tile of ThixGate (home screen, 48 px and larger): the gate of the app icon with a cloud badge bottom right.
+    The cloud tile of MatGate (home screen, 48 px and larger): the gate of the app icon with a cloud badge bottom right.
     Maskable: everything important sits inside the safe zone (centre circle of 80 %).
   -->
   <defs>

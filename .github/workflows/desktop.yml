@@ -1,6 +1,6 @@
 name: desktop
 
-# Builds, tests and packages the ThixGate desktop app for Windows and macOS on every branch, versioned by branch:
+# Builds, tests and packages the MatGate desktop app for Windows and macOS on every branch, versioned by branch:
 #   main  -> release : <major>.<minor>.<run number>-<date>   e.g. 0.1.42-20261126
 #   dev   -> nightly : nightly-<run number>-<date>          e.g. nightly-43-20261126
 #   other -> local   : local-<date>                          (feature branches, pull requests: built and tested, never published)
@@ -9,13 +9,13 @@ name: desktop
 # The remote engine is Matgate's (Mat.Remote): the submodule external/Matgate is checked out with the code.
 #
 # Packages:
-#   Windows : ThixGateSetup.exe (the program is its own setup: install, update, uninstall)
-#   macOS   : ThixGate-macOS-<arm64|x64>.dmg (first installation) and .zip (update of installed versions)
-#   every build      : workflow artifact "ThixGate-<version>" (all packages + update manifest)
+#   Windows : MatGateSetup.exe (the program is its own setup: install, update, uninstall)
+#   macOS   : MatGate-macOS-<arm64|x64>.dmg (first installation) and .zip (update of installed versions)
+#   every build      : workflow artifact "MatGate-<version>" (all packages + update manifest)
 #   main (push or manual run) : rolling release "release-channel" (OTA feed of release builds) + versioned release "v<version>"
 #   dev  (push or manual run) : rolling pre-release "nightly-channel" (OTA feed of nightly builds)
-# The update manifest thixgate-update.json (UpdateService, ThixLauncher: catalog entry "thixgate") names ThixGateSetup.exe for
-# win-x64 and ThixGate-macOS-<arch>.zip for osx-<arch>, plus the install options ("installer", src/ThixGate.Core/installer.json).
+# The update manifest matgate-update.json (UpdateService, ThixLauncher: catalog entry "matgate") names MatGateSetup.exe for
+# win-x64 and MatGate-macOS-<arch>.zip for osx-<arch>, plus the install options ("installer", src/MatGate.Core/installer.json).
 # "publish" needs a green Windows job; when GitHub has no macOS runner the release goes out for Windows and the manifest names only
 # the macOS packages that were built.
 
@@ -28,7 +28,7 @@ on:
       - 'branding/**'
       - 'scripts/**'
       - 'external/**'
-      - 'ThixGate.slnx'
+      - 'MatGate.slnx'
       - 'Directory.Build.props'
       - 'global.json'
       - '.gitmodules'
@@ -75,8 +75,8 @@ jobs:
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then channel=local; fi
           date=$(date -u +%Y%m%d)
           build=${GITHUB_RUN_NUMBER}
-          major=$(sed -n 's:.*<ThixGateMajor>\(.*\)</ThixGateMajor>.*:\1:p' Directory.Build.props)
-          minor=$(sed -n 's:.*<ThixGateMinor>\(.*\)</ThixGateMinor>.*:\1:p' Directory.Build.props)
+          major=$(sed -n 's:.*<MatGateMajor>\(.*\)</MatGateMajor>.*:\1:p' Directory.Build.props)
+          minor=$(sed -n 's:.*<MatGateMinor>\(.*\)</MatGateMinor>.*:\1:p' Directory.Build.props)
           case "$channel" in
             release) version="${major}.${minor}.${build}-${date}" ;;
             nightly) version="nightly-${build}-${date}" ;;
@@ -89,7 +89,7 @@ jobs:
             echo "version=$version"
             echo "props=-p:Channel=$channel -p:BuildNumber=$build -p:BuildDate=$date"
           } >> "$GITHUB_OUTPUT"
-          printf '### ThixGate (Desktop)\n\n- version: `%s`\n- channel: `%s`\n' "$version" "$channel" >> "$GITHUB_STEP_SUMMARY"
+          printf '### MatGate (Desktop)\n\n- version: `%s`\n- channel: `%s`\n' "$version" "$channel" >> "$GITHUB_STEP_SUMMARY"
 
   windows:
     needs: version
@@ -104,20 +104,20 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
-        run: dotnet restore ThixGate.slnx
+        run: dotnet restore MatGate.slnx
 
       - name: Build
-        run: dotnet build ThixGate.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
+        run: dotnet build MatGate.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
 
-      # ThixGate.Tests: business layer, sync, setup; ThixGate.UiTests: the UI rendered headless. The sessions against a real desktop
-      # (SessionEndToEndTests) need THIXGATE_E2E_DESKTOP and are skipped here.
+      # MatGate.Tests: business layer, sync, setup; MatGate.UiTests: the UI rendered headless. The sessions against a real desktop
+      # (SessionEndToEndTests) need MATGATE_E2E_DESKTOP and are skipped here.
       - name: Test
-        run: dotnet test ThixGate.slnx -c Release --no-build --logger GitHubActions
+        run: dotnet test MatGate.slnx -c Release --no-build --logger GitHubActions
         env:
-          THIXGATE_SCREENSHOTS: ${{ github.workspace }}/screenshots
+          MATGATE_SCREENSHOTS: ${{ github.workspace }}/screenshots
 
       - name: Publish (win-x64, self-contained single file)
-        run: dotnet publish src/ThixGate/ThixGate.csproj -c Release -r win-x64 -o publish ${{ needs.version.outputs.props }}
+        run: dotnet publish src/MatGate/MatGate.csproj -c Release -r win-x64 -o publish ${{ needs.version.outputs.props }}
 
       # The published program is trimmed: it checks itself (SelfTest.cs) – JSON, the library and vault, the remote engine, the token
       # store, shortcuts (COM) and every window – before anybody downloads it.
@@ -125,17 +125,17 @@ jobs:
         shell: pwsh
         timeout-minutes: 5
         run: |
-          $process = Start-Process -FilePath publish\ThixGate.exe -ArgumentList '--self-test', "$PWD\self-test.txt" -Wait -PassThru
+          $process = Start-Process -FilePath publish\MatGate.exe -ArgumentList '--self-test', "$PWD\self-test.txt" -Wait -PassThru
           if (Test-Path self-test.txt) { Get-Content self-test.txt } else { Write-Host 'no report written' }
           if ($process.ExitCode -ne 0) { throw "self test failed (exit code $($process.ExitCode))" }
 
-      # ThixGate.exe is its own setup (InstallService): started from the download it installs itself per user, "--update" is the
+      # MatGate.exe is its own setup (InstallService): started from the download it installs itself per user, "--update" is the
       # silent update, "--uninstall" the uninstaller. No installer tool needed.
       - name: Package setup
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts | Out-Null
-          Copy-Item publish\ThixGate.exe artifacts\ThixGateSetup.exe
+          Copy-Item publish\MatGate.exe artifacts\MatGateSetup.exe
           Get-ChildItem artifacts | Select-Object Name, Length
 
       - uses: actions/upload-artifact@v4
@@ -164,16 +164,16 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
-        run: dotnet restore ThixGate.slnx
+        run: dotnet restore MatGate.slnx
 
       - name: Build
-        run: dotnet build ThixGate.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
+        run: dotnet build MatGate.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
 
       # The same tests as on Windows, here with the macOS defaults (Keychain, LaunchAgent).
       - name: Test
-        run: dotnet test ThixGate.slnx -c Release --no-build --logger GitHubActions
+        run: dotnet test MatGate.slnx -c Release --no-build --logger GitHubActions
         env:
-          THIXGATE_SCREENSHOTS: ${{ github.workspace }}/screenshots
+          MATGATE_SCREENSHOTS: ${{ github.workspace }}/screenshots
 
       - name: Publish and package (arm64 and x64)
         shell: bash
@@ -181,7 +181,7 @@ jobs:
           set -euo pipefail
           chmod +x scripts/package-macos.sh
           for rid in osx-arm64 osx-x64; do
-            dotnet publish src/ThixGate/ThixGate.csproj -c Release -r "$rid" -o "publish/$rid" ${{ needs.version.outputs.props }}
+            dotnet publish src/MatGate/MatGate.csproj -c Release -r "$rid" -o "publish/$rid" ${{ needs.version.outputs.props }}
             scripts/package-macos.sh "publish/$rid" "$rid" "${{ needs.version.outputs.version }}" "${{ needs.version.outputs.build }}" artifacts
           done
 
@@ -207,7 +207,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: source
-          sparse-checkout: src/ThixGate.Core/installer.json
+          sparse-checkout: src/MatGate.Core/installer.json
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@v4
@@ -229,30 +229,30 @@ jobs:
           set -euo pipefail
           cd artifacts
           sha() { sha256sum "$1" | cut -d' ' -f1; }
-          packages="\"win-x64\": { \"file\": \"ThixGateSetup.exe\", \"sha256\": \"$(sha ThixGateSetup.exe)\" }"
+          packages="\"win-x64\": { \"file\": \"MatGateSetup.exe\", \"sha256\": \"$(sha MatGateSetup.exe)\" }"
           for arch in arm64 x64; do
-            if [ -f "ThixGate-macOS-${arch}.zip" ]; then
-              packages="${packages}, \"osx-${arch}\": { \"file\": \"ThixGate-macOS-${arch}.zip\", \"sha256\": \"$(sha "ThixGate-macOS-${arch}.zip")\" }"
+            if [ -f "MatGate-macOS-${arch}.zip" ]; then
+              packages="${packages}, \"osx-${arch}\": { \"file\": \"MatGate-macOS-${arch}.zip\", \"sha256\": \"$(sha "MatGate-macOS-${arch}.zip")\" }"
             fi
           done
-          cat > thixgate-update.json <<JSON
+          cat > matgate-update.json <<JSON
           {
             "version": "${{ needs.version.outputs.version }}",
             "channel": "${{ needs.version.outputs.channel }}",
             "buildNumber": ${{ needs.version.outputs.build }},
-            "setup": "ThixGateSetup.exe",
-            "sha256": "$(sha ThixGateSetup.exe)",
+            "setup": "MatGateSetup.exe",
+            "sha256": "$(sha MatGateSetup.exe)",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
-            "installer": $(cat ../source/src/ThixGate.Core/installer.json),
+            "installer": $(cat ../source/src/MatGate.Core/installer.json),
             "packages": { ${packages} }
           }
           JSON
-          python3 -m json.tool thixgate-update.json
+          python3 -m json.tool matgate-update.json
           ls -l
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ThixGate-${{ needs.version.outputs.version }}
+          name: MatGate-${{ needs.version.outputs.version }}
           path: artifacts/
           retention-days: 30
 
@@ -269,14 +269,14 @@ jobs:
           channel="${{ needs.version.outputs.channel }}"
           version="${{ needs.version.outputs.version }}"
           tag="${channel}-channel"
-          if [ "$channel" = "release" ]; then prerelease=""; title="ThixGate (Release-Kanal)"; else prerelease="--prerelease"; title="ThixGate (Nightly-Kanal)"; fi
+          if [ "$channel" = "release" ]; then prerelease=""; title="MatGate (Release-Kanal)"; else prerelease="--prerelease"; title="MatGate (Nightly-Kanal)"; fi
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --target "$GITHUB_SHA" --title "$title" $prerelease \
-              --notes "Neuester Build des Kanals ${channel}. Windows: ThixGateSetup.exe installiert oder aktualisiert MatGate. macOS: ThixGate-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und MatGate in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
+              --notes "Neuester Build des Kanals ${channel}. Windows: MatGateSetup.exe installiert oder aktualisiert MatGate. macOS: MatGate-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und MatGate in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
           fi
           shopt -s nullglob
-          gh release upload "$tag" artifacts/ThixGateSetup.exe artifacts/ThixGate-macOS-*.zip artifacts/ThixGate-macOS-*.dmg --clobber
-          gh release upload "$tag" artifacts/thixgate-update.json --clobber
+          gh release upload "$tag" artifacts/MatGateSetup.exe artifacts/MatGate-macOS-*.zip artifacts/MatGate-macOS-*.dmg --clobber
+          gh release upload "$tag" artifacts/matgate-update.json --clobber
           gh release edit "$tag" --title "$title – $version"
           echo "Published $version to $tag"
 
@@ -290,12 +290,12 @@ jobs:
           set -euo pipefail
           version="${{ needs.version.outputs.version }}"
           cd artifacts
-          files=("ThixGateSetup-${version}.exe")
-          cp ThixGateSetup.exe "ThixGateSetup-${version}.exe"
+          files=("MatGateSetup-${version}.exe")
+          cp MatGateSetup.exe "MatGateSetup-${version}.exe"
           for arch in arm64 x64; do
-            if [ -f "ThixGate-macOS-${arch}.dmg" ]; then
-              cp "ThixGate-macOS-${arch}.dmg" "ThixGate-${version}-macOS-${arch}.dmg"
-              files+=("ThixGate-${version}-macOS-${arch}.dmg")
+            if [ -f "MatGate-macOS-${arch}.dmg" ]; then
+              cp "MatGate-macOS-${arch}.dmg" "MatGate-${version}-macOS-${arch}.dmg"
+              files+=("MatGate-${version}-macOS-${arch}.dmg")
             fi
           done
-          gh release create "v${version}" --target "$GITHUB_SHA" --title "ThixGate ${version}" --generate-notes "${files[@]}"
+          gh release create "v${version}" --target "$GITHUB_SHA" --title "MatGate ${version}" --generate-notes "${files[@]}"
