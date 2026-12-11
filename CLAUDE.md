@@ -60,7 +60,9 @@ the app follows MatDesign's rules DESK, TRAY, SETUP.
 - `ThixGate.exe --self-test <report>` checks the published (trimmed) program; CI runs it after every Windows publish.
 - **The MatCloud contract** (`src/ThixGate.Core/MatCloud/`) is a COPY: change it in MatCloud, copy it with
   `node ../MatCloud/tools/contract-copy.js src/ThixGate.Core`.
-- **MatDesktop** (`src/ThixGate/MatDesktop/`) is a COPY from MatDesign (0.4.0): never edit it here.
+- **MatDesktop** (`src/ThixGate/MatDesktop/`) is a COPY from MatDesign (0.5.1): never edit it here.
+  The macOS menu of the program is MatDesktop's (`DisableDefaultApplicationMenuItems = true` in the MacOSPlatformOptions of `Program.BuildAvaloniaApp` – not `UseMatAppMenu()`: Avalonia keeps only the last options of a type –, `MatAppMenu.Install` in `App.Initialize`):
+  "Über ThixGate" opens the About page, "Einstellungen …" (⌘,) the settings page – both bring the main window to the front first –, "ThixGate beenden" (⌘Q) the end of the tray's "Beenden".
 - **Mat.Remote** is Matgate's: change it in Matgate (`Mat.Remote/`), push there, then move the submodule
   (`cd external/Matgate && git fetch && git checkout <commit>`; commit the new pointer here). Its namespaces are `Matgate.Display.*`;
   the way in is `ScreenBackends.Create(target, host)`.
