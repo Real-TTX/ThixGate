@@ -97,7 +97,7 @@ internal sealed class LoopbackCallback : IDisposable
         var body = $$"""
             <!doctype html><html lang="de"><head><meta charset="utf-8"><title>{{WebUtility.HtmlEncode(title)}}</title>
             <style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;height:100vh;margin:0;background:#f6f6fb;color:#1c1b29}
-            main{max-width:28rem;text-align:center}h1{color:#4b3fcf;font-size:1.4rem}@media(prefers-color-scheme:dark){body{background:#16151f;color:#ecebf5} }</style>
+            main{max-width:28rem;text-align:center}h1{color:#0a7d57;font-size:1.4rem}@media(prefers-color-scheme:dark){body{background:#16151f;color:#ecebf5}h1{color:#31946d} }</style>
             </head><body><main><h1>{{WebUtility.HtmlEncode(title)}}</h1><p>{{WebUtility.HtmlEncode(text)}}</p></main></body></html>
             """;
         var bytes = Encoding.UTF8.GetBytes(body);

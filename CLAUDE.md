@@ -159,7 +159,7 @@ tests/MatGate.UiTests  the UI headless, the end-to-end sessions (opt-in)
   (Speichern, …, Zurück … Löschen); icons where they help; reusable controls in Controls/ (several on one page work: no static state);
   hide what does not apply (domain only for RDP, key file only for SSH, display tab not for SSH); tabs for areas of one item; cards keep
   their distance; About from the version bottom left; the menu IS the library as a tree (LibraryNav; MatNav is not used); an ActionBar that does not fit shows
-  the icons of its buttons (after the first) before it wraps. Colours only from MatDesktop's theme; MatGate's accent is `#4B3FCF`.
+  the icons of its buttons (after the first) before it wraps. Colours only from MatDesktop's theme; MatGate's accent is `#0A7D57` (the colour of its icon, Matthix.Apps docs/ICONS.md).
 - **Platforms:** one code base; differences behind `OperatingSystem.IsWindows()/IsMacOS()`. macOS cannot be checked from Windows: CI
   builds and tests it.
 - Edit text files with the editor tools (UTF-8): Windows PowerShell 5.1 `Get-Content`/`Set-Content` double-encode umlauts.

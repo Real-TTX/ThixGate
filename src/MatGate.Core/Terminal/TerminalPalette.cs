@@ -9,8 +9,8 @@ public static class TerminalPalette
 {
     public const uint Background = 0x0C0C14;
     public const uint Foreground = 0xD8D8E0;
-    public const uint Cursor = 0xB8B2FF;
-    public const uint Selection = 0x4B3FCF;
+    public const uint Cursor = 0x9CC9B2;
+    public const uint Selection = 0x0A7D57;
 
     private static readonly uint[] Base =
     [
