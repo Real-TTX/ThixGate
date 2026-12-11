@@ -38,7 +38,7 @@ public static class SessionTargets
 
         if (connection.Via == ConnectVia.Matgate && through is null)
         {
-            throw new BusinessException("Diese Verbindung geht über Matgate: erst die Durchleitung öffnen.");
+            throw new BusinessException("Diese Verbindung geht über einen MatGate-Server: erst die Durchleitung öffnen.");
         }
 
         return new ScreenTarget
@@ -103,7 +103,7 @@ public static class SessionTargets
         };
         if (connection.Via == ConnectVia.Matgate && protocol == Matgate.Files.FileProtocol.Ftp)
         {
-            throw new BusinessException("FTP geht nicht über Matgate (es öffnet weitere Verbindungen für seine Daten) – bitte direkt verbinden oder SFTP nehmen.");
+            throw new BusinessException("FTP geht nicht über einen MatGate-Server (es öffnet weitere Verbindungen für seine Daten) – bitte direkt verbinden oder SFTP nehmen.");
         }
 
         var key = SshKeys.Text(connection);

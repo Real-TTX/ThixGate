@@ -68,7 +68,7 @@ public static class TransferService
 
         if (file is null || file.Format != "thixgate")
         {
-            throw new BusinessException("Das ist keine Datei von ThixGate (*.thixgate.json) und keine RDP-Datei.");
+            throw new BusinessException("Das ist keine Datei von MatGate (*.thixgate.json) und keine RDP-Datei.");
         }
 
         var data = LibraryStore.Read();

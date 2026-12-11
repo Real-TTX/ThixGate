@@ -65,17 +65,17 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
     {
         AccessPolicy.EnsureMatgateAllowed();
         var account = (connection.MatgateAccountId is { } accountId ? MatgateService.Find(accountId) : null)
-            ?? throw new BusinessException("Das Matgate dieser Verbindung ist auf diesem Computer nicht eingerichtet (Gateway › Verbinden über).");
+            ?? throw new BusinessException("Der MatGate-Server dieser Verbindung ist auf diesem Computer nicht eingerichtet (Gateway › Verbinden über).");
         var token = MatgateService.ReadToken(account)
-            ?? throw new BusinessException($"Dieser Computer ist bei „{account.Name}“ nicht angemeldet (Matgate › Anmelden).");
+            ?? throw new BusinessException($"Dieser Computer ist bei „{account.Name}“ nicht angemeldet (MatGate-Server › Anmelden).");
         if (connection.MatgateConnectionId is not { } matgateConnection)
         {
-            throw new BusinessException("Bitte unter „Gateway“ die Verbindung in Matgate wählen.");
+            throw new BusinessException("Bitte unter „Gateway“ die Verbindung auf dem MatGate-Server wählen.");
         }
 
         if (!connection.Protocol.IsScreen())
         {
-            throw new BusinessException("Eine Sitzung auf Matgate gibt es für Remote Desktop und VNC.");
+            throw new BusinessException("Eine Sitzung auf dem MatGate-Server gibt es für Remote Desktop und VNC.");
         }
 
         return new MatgateScreen(ScreenUri(account.ServerUrl, matgateConnection, SessionTargets.QualityName(connection.Quality), connection.Resolution, fitWidth, fitHeight), token, account, host);
@@ -177,7 +177,7 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
     }
 
     public Task<ClipPiece> ClipReadAsync(string token, int index, long offset, CancellationToken cancellationToken) =>
-        Task.FromException<ClipPiece>(new ScreenException("Die Zwischenablage einer Sitzung auf Matgate gibt es noch nicht."));
+        Task.FromException<ClipPiece>(new ScreenException("Die Zwischenablage einer Sitzung auf dem MatGate-Server gibt es noch nicht."));
 
     public void SecureAttention()
     {
@@ -237,7 +237,7 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
 
     private async Task ReadAsync()
     {
-        string? reason = _desk is null ? "Matgate hat die Sitzung beendet." : DeskEndedText();
+        string? reason = _desk is null ? "Der MatGate-Server hat die Sitzung beendet." : DeskEndedText();
         try
         {
             while (!_stop.IsCancellationRequested)
@@ -270,7 +270,7 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
 
                 if (op == "screen.error")
                 {
-                    reason = ScreenText(data, "message") ?? "Matgate konnte die Sitzung nicht öffnen.";
+                    reason = ScreenText(data, "message") ?? "Der MatGate-Server konnte die Sitzung nicht öffnen.";
                     if (_desk is not null)
                     {
                         reason = DeskErrorText(reason);
@@ -288,11 +288,11 @@ public sealed partial class MatgateScreen : IScreenBackend, IScreenMeter
             if (!_stop.IsCancellationRequested)
             {
                 Log.Warning($"Session on Matgate {_account?.Id ?? _desk?.Account.Id}: {exception.GetType().Name}: {exception.Message}");
-                reason = _desk is null ? "Die Verbindung zu Matgate ist abgerissen." : DeskLostText();
+                reason = _desk is null ? "Die Verbindung zum MatGate-Server ist abgerissen." : DeskLostText();
             }
         }
 
-        _ready.TrySetException(new ScreenException(reason ?? "Matgate hat die Sitzung beendet."));
+        _ready.TrySetException(new ScreenException(reason ?? "Der MatGate-Server hat die Sitzung beendet."));
         _ended.TrySetResult(reason);
     }
 

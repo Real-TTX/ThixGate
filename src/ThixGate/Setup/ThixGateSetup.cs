@@ -80,14 +80,14 @@ internal static class ThixGateSetup
             ],
             MatSetupMode.Update =>
             [
-                MatSetupStep.Welcome(string.Empty, Note("Ein laufendes ThixGate wird beendet und danach wieder gestartet. Offene Sitzungen werden dabei getrennt; Verbindungen und Zugangsdaten bleiben erhalten.")),
+                MatSetupStep.Welcome(string.Empty, Note("Ein laufendes MatGate wird beendet und danach wieder gestartet. Offene Sitzungen werden dabei getrennt; Verbindungen und Zugangsdaten bleiben erhalten.")),
             ],
             _ =>
             [
                 // SETUP-03: for the user, without administrator rights, and where to. The folder on a line of its own: wrapped
                 // inside a sentence the path breaks after "C:".
                 MatSetupStep.Welcome(
-                    "ThixGate verwaltet deine Remote-Verbindungen an einem Ort – Remote Desktop, VNC und SSH, mit Ordnern und gespeicherten Zugangsdaten. Auf Wunsch gleich auf allen Geräten über die ThixCloud, optional über ein Matgate.",
+                    "MatGate verwaltet deine Remote-Verbindungen an einem Ort – Remote Desktop, VNC und SSH, mit Ordnern und gespeicherten Zugangsdaten. Auf Wunsch gleich auf allen Geräten über die ThixCloud, optional über einen MatGate-Server.",
                     Note($"Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{programFolder}")),
                 MatSetupStep.WithOptions(null, [.. Options()]),
             ],
@@ -95,9 +95,9 @@ internal static class ThixGateSetup
 
         var finish = isUninstall
             ? MatSetupStep.Finish(UninstalledText(deleteData: false), offersStart: false)
-            : MatSetupStep.Finish($"ThixGate {AppInfo.Version} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.");
+            : MatSetupStep.Finish($"{AppInfo.DisplayName} {AppInfo.Version} ist installiert. Öffne es über das Startmenü oder das Symbol im Infobereich.");
         var version = isUninstall ? installedVersion ?? AppInfo.Version : AppInfo.Version;
-        var window = new MatSetupWindow(new MatSetup(AppInfo.ProductName, version, AppInfo.Channel, mode, steps, work)
+        var window = new MatSetupWindow(new MatSetup(AppInfo.DisplayName, version, AppInfo.Channel, mode, steps, work)
         {
             Logo = Ui.Logo,
             WordMark = WordMark(),
@@ -128,7 +128,7 @@ internal static class ThixGateSetup
 
         if (config.AutomaticUpdates is { } updates)
         {
-            yield return MatSetupOption.AutomaticUpdates("Neue Versionen ohne Rückfrage, ThixGate startet danach neu") with { IsOn = updates.Default };
+            yield return MatSetupOption.AutomaticUpdates("Neue Versionen ohne Rückfrage, MatGate startet danach neu") with { IsOn = updates.Default };
         }
 
         if (config.CliPath is { } cliPath && OperatingSystem.IsWindows())

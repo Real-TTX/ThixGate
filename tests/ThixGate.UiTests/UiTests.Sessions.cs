@@ -359,9 +359,9 @@ public sealed partial class UiTests
         {
             Name = "Home", Protocol = ConnectionProtocol.Rdp, Host = "home.invalid", Via = ConnectVia.Matgate, MatgateAccountId = SampleData.MatgateAccountId, SessionOnMatgate = true,
         });
-        Assert.Equal("Auf Matgate · Matgate Büro", onMatgate.RouteText());
+        Assert.Equal("Auf MatGate-Server · MatGate Büro", onMatgate.RouteText());
         var through = new SessionView(new RemoteConnection { Name = "ERP", Protocol = ConnectionProtocol.Rdp, Host = "erp.invalid", Via = ConnectVia.Matgate, MatgateAccountId = SampleData.MatgateAccountId });
-        Assert.Equal("Über Matgate · Matgate Büro", through.RouteText());
+        Assert.Equal("Über MatGate-Server · MatGate Büro", through.RouteText());
 
         // To Matgate + from there to the host, when Matgate tells it; else the total alone.
         through.SetLegs(12, 31.5);

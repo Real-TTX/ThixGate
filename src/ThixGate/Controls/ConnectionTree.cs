@@ -51,7 +51,7 @@ public sealed class ConnectionTree : UserControl
                 item.ContextMenu = MenuOf(data);
                 AutomationProperties.SetName(item, data switch
                 {
-                    { Matgate: not null } => $"Matgate {data.Name}, {data.Count} Verbindung(en)",
+                    { Matgate: not null } => $"MatGate-Server {data.Name}, {data.Count} Verbindung(en)",
                     { IsFolder: true } => $"Ordner {data.Name}, {data.Count} Verbindung(en)",
                     _ => data.Name,
                 });
@@ -397,18 +397,18 @@ public sealed class ConnectionTree : UserControl
             items.Add(Item("refresh", "Aktualisieren", async () => await RefreshMatgateAsync(account.Id)));
             if (MatgateService.Library(account.Id)?.User is { CanCreate: true })
             {
-                items.Add(Item("plus", "Neu in Matgate …", () => main()?.ShowMatgateConnectionForm(account.Id, null)));
+                items.Add(Item("plus", "Neu auf dem MatGate-Server …", () => main()?.ShowMatgateConnectionForm(account.Id, null)));
             }
 
             items.Add(new Separator());
-            items.Add(Item("server", "Matgate öffnen", () => main()?.ShowMatgateForm(account.Id)));
+            items.Add(Item("server", "MatGate-Server öffnen", () => main()?.ShowMatgateForm(account.Id)));
         }
         else if (row is { MatgateItem: { } item, MatgateAccountId: { } accountId })
         {
             items.Add(Item(item.IsWatchOnly ? "eye" : "play", item.IsWatchOnly ? "Ansehen" : "Verbinden", async () => await ConnectAsync(accountId, item)));
             if (item.CanEdit)
             {
-                items.Add(Item("edit", "In Matgate bearbeiten …", () => main()?.ShowMatgateConnectionForm(accountId, item.Id)));
+                items.Add(Item("edit", "Auf dem MatGate-Server bearbeiten …", () => main()?.ShowMatgateConnectionForm(accountId, item.Id)));
             }
 
             if (!locked && !item.IsWatchOnly && MatgateService.TakenOver(accountId, item.Id) is null)
@@ -500,9 +500,9 @@ public sealed class ConnectionTree : UserControl
             var address = item.Port > 0 ? $"{item.Host}:{item.Port}" : item.Host;
             var how = item switch
             {
-                { IsWatchOnly: true } => "Nur ansehen – als Sitzung auf Matgate",
-                { HasStoredLogin: true } => "Matgate meldet sich an – als Sitzung auf Matgate",
-                _ => "Über Matgate",
+                { IsWatchOnly: true } => "Nur ansehen – als Sitzung auf dem MatGate-Server",
+                { HasStoredLogin: true } => "Der MatGate-Server meldet sich an – die Sitzung läuft dort",
+                _ => "Über den MatGate-Server",
             };
             ToolTip.SetTip(grid, string.Join("\n", new[] { address, how, item.Notes }.Where(text => text.Length > 0)));
         }

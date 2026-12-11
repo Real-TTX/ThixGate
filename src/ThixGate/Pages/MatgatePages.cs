@@ -20,7 +20,7 @@ namespace ThixGate.Pages;
 public sealed class MatgatePage : UserControl
 {
     private readonly ListLayout<MatgateAccount> _layout;
-    private readonly Button _new = Ui.Button("plus", "Matgate hinzufügen", "MatButton.Primary");
+    private readonly Button _new = Ui.Button("plus", "MatGate-Server hinzufügen", "MatButton.Primary");
     private readonly Button _edit = Ui.Button("edit", "Bearbeiten");
     private readonly Button _signIn = Ui.Button("login", "Anmelden");
     private readonly Button _check = Ui.Button("plug", "Prüfen");
@@ -29,9 +29,9 @@ public sealed class MatgatePage : UserControl
 
     public MatgatePage()
     {
-        _layout = new ListLayout<MatgateAccount>("Matgate",
-            "Matgate ist ein Gateway für Remote-Verbindungen im Browser. Angemeldet zeigt ThixGate die Verbindungen, mit denen du dort arbeiten darfst, und verbindet sich über Matgate mit ihnen – mit eigener Engine und den Passwörtern von diesem Computer.",
-            "Name oder Adresse suchen", "Matgate-Konten", Row);
+        _layout = new ListLayout<MatgateAccount>("MatGate-Server",
+            "Der MatGate-Server ist ein Gateway für Remote-Verbindungen im Browser. Angemeldet zeigt diese App die Verbindungen, mit denen du dort arbeiten darfst, und verbindet sich über den Server mit ihnen – mit eigener Engine und den Passwörtern von diesem Computer.",
+            "Name oder Adresse suchen", "MatGate-Server", Row);
         _layout.Toolbar.Changed += (_, _) => Refresh();
         _layout.Actions.Children.AddRange([_new, _edit, _signIn, _check, _open, _delete]);
         ActionBar.SetSeparated(_delete, true);
@@ -99,8 +99,8 @@ public sealed class MatgatePage : UserControl
     {
         var locked = AccessPolicy.IsConfigurationLocked;
         _layout.ShowPolicy(AccessPolicy.IsMatgateDisabled
-            ? "Von deiner Organisation festgelegt: Matgate ist ausgeschaltet (Richtlinie DisableMatgate)."
-            : locked ? ListLayout<MatgateAccount>.LockedNote("Matgate-Konten") : null);
+            ? "Von deiner Organisation festgelegt: MatGate-Server sind ausgeschaltet (Richtlinie DisableMatgate)."
+            : locked ? ListLayout<MatgateAccount>.LockedNote("MatGate-Server") : null);
         var search = _layout.Toolbar.SearchText;
         var all = MatgateService.Accounts();
         var list = all.Where(account => search.Length == 0
@@ -108,15 +108,15 @@ public sealed class MatgatePage : UserControl
                 || account.ServerUrl.Contains(search, StringComparison.OrdinalIgnoreCase))
             .OrderBy(account => account.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         var empty = all.Count == 0
-            ? new EmptyState("server", "Kein Matgate eingerichtet", "ThixGate braucht kein Matgate. Hast du eines, trägst du es hier ein.", locked || AccessPolicy.IsMatgateDisabled ? null : NewButton())
-            : new EmptyState("search", "Nichts gefunden", "Kein Matgate passt zur Suche.");
-        _layout.Show(list, account => account.Id, all.Count == 1 ? "1 Matgate" : $"{all.Count} Matgates", empty);
+            ? new EmptyState("server", "Kein MatGate-Server eingerichtet", "Diese App braucht keinen MatGate-Server. Hast du einen, trägst du ihn hier ein.", locked || AccessPolicy.IsMatgateDisabled ? null : NewButton())
+            : new EmptyState("search", "Nichts gefunden", "Kein MatGate-Server passt zur Suche.");
+        _layout.Show(list, account => account.Id, all.Count == 1 ? "1 MatGate-Server" : $"{all.Count} MatGate-Server", empty);
         ApplyButtons();
     }
 
     private Button NewButton()
     {
-        var button = Ui.Button("plus", "Matgate hinzufügen", "MatButton.Primary");
+        var button = Ui.Button("plus", "MatGate-Server hinzufügen", "MatButton.Primary");
         button.Click += (_, _) => Ui.MainOf(this)?.ShowMatgateForm(null);
         return button;
     }
@@ -146,7 +146,7 @@ public sealed class MatgatePage : UserControl
 
         if (library is not null)
         {
-            details.Add(library.Connections.Count == 1 ? "1 Verbindung in Matgate" : $"{library.Connections.Count} Verbindungen in Matgate");
+            details.Add(library.Connections.Count == 1 ? "1 Verbindung auf dem Server" : $"{library.Connections.Count} Verbindungen auf dem Server");
         }
 
         details.Add(through == 1 ? "1 eigene darüber" : $"{through} eigene darüber");
@@ -154,7 +154,7 @@ public sealed class MatgatePage : UserControl
         // Files, websites and databases come in Matgate's library from 0.59 on: an older Matgate lists only remote desktops and terminals.
         if (Version.TryParse(account.LastVersion.Split('-')[0], out var version) && version < new Version(0, 59))
         {
-            details.Add($"Matgate {account.LastVersion}: Dateien, Websites und Datenbanken erst ab 0.59 – bitte Matgate aktualisieren");
+            details.Add($"MatGate-Server {account.LastVersion}: Dateien, Websites und Datenbanken erst ab 0.59 – bitte den Server aktualisieren");
         }
         var text = new StackPanel
         {
@@ -170,7 +170,7 @@ public sealed class MatgatePage : UserControl
         var state = account.IsSignedIn
             ? new StatePill("Angemeldet", "check", Tone.Success)
             : account.LastChecked is not null
-                ? new StatePill(account.LastVersion.Length > 0 ? $"Matgate {account.LastVersion}" : "Erreichbar", "plug", Tone.Muted)
+                ? new StatePill(account.LastVersion.Length > 0 ? $"MatGate-Server {account.LastVersion}" : "Erreichbar", "plug", Tone.Muted)
                 : new StatePill("Nicht angemeldet", "help-circle", Tone.Muted);
         ToolTip.SetTip(state, account.IsSignedIn
             ? $"Bibliothek zuletzt gelesen {Formats.When(account.LibraryFetched)}"
@@ -191,17 +191,17 @@ public sealed class MatgatePage : UserControl
 public sealed class MatgateForm : UserControl
 {
     private readonly EditLayout _layout = new();
-    private readonly TextBox _name = new() { Watermark = "Matgate Büro" };
+    private readonly TextBox _name = new() { Watermark = "MatGate Büro" };
     private readonly TextBox _url = new() { Watermark = "https://matgate.example.com" };
     private readonly TextBlock _signInState = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button _signIn = Ui.Button("login", "Anmelden");
     private readonly Button _check = Ui.Button("plug", "Prüfen");
-    private readonly DataTable<MatgateConnectionItem> _connections = new("Verbindungen in Matgate") { Height = 340 };
+    private readonly DataTable<MatgateConnectionItem> _connections = new("Verbindungen auf dem Server") { Height = 340 };
     private readonly TextBlock _libraryState = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button _connect = Ui.Button("play", "Verbinden", "MatButton.Primary");
     private readonly Button _takeOver = Ui.Button("download", "Übernehmen");
     private readonly Button _reload = Ui.Button("refresh", "Aktualisieren");
-    private readonly Button _newInMatgate = Ui.Button("plus", "Neu in Matgate");
+    private readonly Button _newInMatgate = Ui.Button("plus", "Neu auf dem Server");
     private readonly Button _editInMatgate = Ui.Button("edit", "Bearbeiten");
     private readonly TabItem _connectionsTab;
     private MatgateAccount? _existing;
@@ -215,8 +215,8 @@ public sealed class MatgateForm : UserControl
         EditLayout.ColumnOf(general).Children.AddRange(
         [
             _layout.Fields.Add(nameof(MatgateAccount.Name), "Name", _name, tab: general),
-            _layout.Fields.Add(nameof(MatgateAccount.ServerUrl), "Adresse", _url, "Die Adresse, unter der du Matgate im Browser öffnest.", general),
-            FormFields.Row("Anmeldung", "Anmelden öffnet Matgate im Browser: dort meldest du dich wie gewohnt an und lässt ThixGate auf diesem Computer zu. Abmelden geht auch in Matgate unter Einstellungen › Sicherheit › Geräte.", _signInState, isLast: true),
+            _layout.Fields.Add(nameof(MatgateAccount.ServerUrl), "Adresse", _url, "Die Adresse, unter der du den MatGate-Server im Browser öffnest.", general),
+            FormFields.Row("Anmeldung", "Anmelden öffnet den MatGate-Server im Browser: dort meldest du dich wie gewohnt an und lässt diese App auf diesem Computer zu. Abmelden geht auch auf dem Server unter Einstellungen › Sicherheit › Geräte.", _signInState, isLast: true),
         ]);
 
         _connections
@@ -312,7 +312,7 @@ public sealed class MatgateForm : UserControl
         _existing = accountId is { } id ? MatgateService.Find(id) : null;
         _name.Text = _existing?.Name ?? "";
         _url.Text = _existing?.ServerUrl ?? "";
-        _layout.SetHead("server", _existing?.Name ?? "Matgate hinzufügen", _existing?.ServerUrl ?? "Ein Matgate als Gateway");
+        _layout.SetHead("server", _existing?.Name ?? "MatGate-Server hinzufügen", _existing?.ServerUrl ?? "Ein MatGate-Server als Gateway");
         _layout.Delete.IsVisible = _existing is not null;
         var allowed = !AccessPolicy.IsConfigurationLocked && !AccessPolicy.IsMatgateDisabled;
         _layout.Save.IsEnabled = _check.IsEnabled = allowed;
@@ -335,7 +335,7 @@ public sealed class MatgateForm : UserControl
             if (account.IsSignedIn)
             {
                 if (!await ConfirmDialog.AskAsync(Ui.WindowOf(owner), "Abmelden?",
-                        $"Dieser Computer wird bei „{account.Name}“ abgemeldet. Eigene Verbindungen über dieses Matgate verbinden erst nach einer neuen Anmeldung wieder.",
+                        $"Dieser Computer wird bei „{account.Name}“ abgemeldet. Eigene Verbindungen über diesen MatGate-Server verbinden erst nach einer neuen Anmeldung wieder.",
                         "Abmelden"))
                 {
                     return;
@@ -346,7 +346,7 @@ public sealed class MatgateForm : UserControl
                 return;
             }
 
-            show($"Bitte im Browser bei „{account.Name}“ anmelden und ThixGate zulassen …", InfoSeverity.Info);
+            show($"Bitte im Browser bei „{account.Name}“ anmelden und diese App zulassen …", InfoSeverity.Info);
             var signedIn = await MatgateService.SignInAsync(account.Id, Ui.OpenExternal);
             var library = await MatgateService.RefreshLibraryAsync(account.Id);
             show($"Bei „{account.Name}“ angemeldet als {signedIn.UserName}: {(library.Connections.Count == 1 ? "1 Verbindung" : $"{library.Connections.Count} Verbindungen")}.", InfoSeverity.Success);
@@ -363,8 +363,8 @@ public sealed class MatgateForm : UserControl
         var message = through == 0
             ? $"„{account.Name}“ wird von diesem Computer entfernt."
             : $"„{account.Name}“ wird entfernt. {through} Verbindung(en) verbinden danach wieder direkt.";
-        message += account.IsSignedIn ? " Dieser Computer meldet sich dort ab." : " In Matgate selbst ändert sich nichts.";
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(owner), "Matgate entfernen?", message, "Entfernen", isDestructive: true))
+        message += account.IsSignedIn ? " Dieser Computer meldet sich dort ab." : " Auf dem MatGate-Server selbst ändert sich nichts.";
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(owner), "MatGate-Server entfernen?", message, "Entfernen", isDestructive: true))
         {
             return false;
         }
@@ -403,10 +403,10 @@ public sealed class MatgateForm : UserControl
     {
         var library = _existing is { IsSignedIn: true } account ? MatgateService.Library(account.Id) : null;
         _connections.SetItems(library?.Connections ?? [], item => item.Id);
-        _connections.EmptyText = library is null ? "Noch nicht gelesen – „Aktualisieren“ holt die Verbindungen." : "Matgate gibt dir keine Remote-Desktops oder Terminals.";
+        _connections.EmptyText = library is null ? "Noch nicht gelesen – „Aktualisieren“ holt die Verbindungen." : "Der MatGate-Server gibt dir keine Remote-Desktops oder Terminals.";
         _libraryState.Text = library is null
             ? ""
-            : $"Die Remote-Desktops und Terminals, mit denen du in Matgate arbeiten darfst – ohne Passwörter. Hat Matgate das Passwort gespeichert oder darfst du nur ansehen, läuft die Sitzung auf Matgate. Zuletzt gelesen {Formats.When(_existing!.LibraryFetched)}.";
+            : $"Die Remote-Desktops und Terminals, mit denen du auf dem MatGate-Server arbeiten darfst – ohne Passwörter. Hat der Server das Passwort gespeichert oder darfst du nur ansehen, läuft die Sitzung auf dem Server. Zuletzt gelesen {Formats.When(_existing!.LibraryFetched)}.";
         ApplyLibraryButtons();
     }
 
@@ -489,7 +489,7 @@ public sealed class MatgateForm : UserControl
             var library = await MatgateService.RefreshLibraryAsync(account.Id);
             _existing = MatgateService.Find(account.Id);
             ShowLibrary();
-            _layout.Message.Show(library.Connections.Count == 1 ? "1 Verbindung aus Matgate." : $"{library.Connections.Count} Verbindungen aus Matgate.", InfoSeverity.Success);
+            _layout.Message.Show(library.Connections.Count == 1 ? "1 Verbindung vom MatGate-Server." : $"{library.Connections.Count} Verbindungen vom MatGate-Server.", InfoSeverity.Success);
         }
         catch (BusinessException exception)
         {

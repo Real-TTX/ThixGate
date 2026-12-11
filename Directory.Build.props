@@ -8,7 +8,7 @@
     <Deterministic>true</Deterministic>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <Company>Matthias Schmoldt</Company>
-    <Product>ThixGate</Product>
+    <Product>MatGate</Product>
     <Authors>Matthias Schmoldt</Authors>
     <Copyright>© Matthias Schmoldt</Copyright>
     <SatelliteResourceLanguages>de;en</SatelliteResourceLanguages>
@@ -58,7 +58,7 @@
   <ItemGroup>
     <AssemblyMetadata Include="ThixGateChannel" Value="$(Channel)" />
     <AssemblyMetadata Include="ThixGateBuildNumber" Value="$(BuildNumber)" />
-    <AssemblyMetadata Include="ThixGateRepository" Value="Real-TTX/ThixGate" />
+    <AssemblyMetadata Include="ThixGateRepository" Value="Real-TTX/MatGateDesktop" />
   </ItemGroup>
 
 </Project>

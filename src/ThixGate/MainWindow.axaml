@@ -3,7 +3,7 @@
                xmlns:mat="using:MatDesktop"
                xmlns:controls="using:ThixGate.Controls"
                x:Class="ThixGate.MainWindow"
-               Title="ThixGate" Width="1280" Height="820" MinWidth="900" MinHeight="560"
+               Title="MatGate" Width="1280" Height="820" MinWidth="900" MinHeight="560"
                WindowStartupLocation="CenterScreen">
   <!--
     The one window of ThixGate in MatDesktop's chrome: the title bar (DESK-03: logo and word mark, the open sessions in the middle, the
@@ -11,10 +11,10 @@
     Zugangsdaten, Matgate, Einstellungen, at its foot the cloud state, the version = About and the fold to a rail) and the page.
   -->
   <Grid RowDefinitions="Auto,*">
-    <mat:MatTitleBar x:Name="TitleBar" AppName="ThixGate">
+    <mat:MatTitleBar x:Name="TitleBar" AppName="MatGate">
       <mat:MatTitleBar.WordMark>
         <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource Mat.FontSizeXl}" FontWeight="SemiBold">
-          <Run Text="Thix" /><Run Text="Gate" Foreground="{DynamicResource Mat.AccentText}" />
+          <Run Text="Mat" /><Run Text="Gate" Foreground="{DynamicResource Mat.AccentText}" />
         </TextBlock>
       </mat:MatTitleBar.WordMark>
       <mat:MatTitleBar.Center>
@@ -31,7 +31,7 @@
 
     <!-- The menu with the library as a tree (its width is dragged at the splitter at its edge and remembered; folded: the rail), the page -->
     <Grid Grid.Row="1" x:Name="BodyGrid" ColumnDefinitions="270,*">
-      <controls:LibraryNav x:Name="Sidebar" AppName="ThixGate" />
+      <controls:LibraryNav x:Name="Sidebar" AppName="MatGate" />
       <GridSplitter Grid.Column="0" x:Name="TreeSplitter" Width="5" HorizontalAlignment="Right" Background="Transparent" ResizeDirection="Columns"
                     ResizeBehavior="CurrentAndNext" Cursor="SizeWestEast"
                     AutomationProperties.Name="Breite des Menüs" />

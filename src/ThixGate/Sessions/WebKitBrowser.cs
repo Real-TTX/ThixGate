@@ -40,7 +40,7 @@ internal sealed class WebKitBrowser : NativeControlHost, IBrowser
     {
         if (options.Proxy is not null)
         {
-            throw new BusinessException("Websites über Matgate zeigt ThixGate auf dem Mac noch nicht im Tab – „Im Browser öffnen“ geht.");
+            throw new BusinessException("Websites über einen MatGate-Server zeigt diese App auf dem Mac noch nicht im Tab – „Im Browser öffnen“ geht.");
         }
 
         _cookies = options.Cookies;

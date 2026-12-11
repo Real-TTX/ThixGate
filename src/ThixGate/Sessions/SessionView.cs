@@ -469,7 +469,7 @@ public sealed partial class SessionView : UserControl, IScreenHost, ISshHost
         var address = port == 22 ? host : $"{host}:{port}";
         return await Dispatcher.UIThread.InvokeAsync(() => previous is null
             ? ConfirmDialog.AskAsync(Ui.WindowOf(this), "Neuer SSH-Server",
-                $"ThixGate kennt {address} noch nicht. Der Server zeigt diesen Schlüssel:\n\n{algorithm}\n{fingerprint}\n\nVergleiche ihn mit dem Schlüssel des Servers (ssh-keygen -lf). Wenn du ihm vertraust, merkt ThixGate ihn sich.",
+                $"Diese App kennt {address} noch nicht. Der Server zeigt diesen Schlüssel:\n\n{algorithm}\n{fingerprint}\n\nVergleiche ihn mit dem Schlüssel des Servers (ssh-keygen -lf). Wenn du ihm vertraust, merkt die App ihn sich.",
                 "Vertrauen und verbinden")
             : ConfirmDialog.AskAsync(Ui.WindowOf(this), "Der Schlüssel des Servers hat sich geändert",
                 $"{address} zeigt einen anderen Schlüssel als beim letzten Mal ({previous.TrustedAt.ToLocalTime():dd.MM.yyyy}):\n\nvorher {previous.Algorithm} {previous.Fingerprint}\njetzt {algorithm} {fingerprint}\n\nWurde der Server neu eingerichtet, ist das in Ordnung. Sonst liest vielleicht jemand mit: dann nicht verbinden.",

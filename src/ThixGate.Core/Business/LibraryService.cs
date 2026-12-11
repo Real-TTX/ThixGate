@@ -526,13 +526,13 @@ public static partial class LibraryService
             AccessPolicy.EnsureMatgateAllowed();
             if (connection.MatgateAccountId is not { } accountId || SettingsService.Get().MatgateAccounts.All(account => account.Id != accountId))
             {
-                throw new BusinessException("Bitte wählen Sie das Matgate, über das verbunden wird.", nameof(RemoteConnection.MatgateAccountId));
+                throw new BusinessException("Bitte wählen Sie den MatGate-Server, über den verbunden wird.", nameof(RemoteConnection.MatgateAccountId));
             }
 
             // Matgate opens only host and port of one of its connections (no open proxy): which one, is part of the connection.
             if (connection.MatgateConnectionId is null)
             {
-                throw new BusinessException("Bitte wählen Sie die Verbindung in Matgate, über die verbunden wird.", nameof(RemoteConnection.MatgateConnectionId));
+                throw new BusinessException("Bitte wählen Sie die Verbindung auf dem MatGate-Server, über die verbunden wird.", nameof(RemoteConnection.MatgateConnectionId));
             }
         }
     }

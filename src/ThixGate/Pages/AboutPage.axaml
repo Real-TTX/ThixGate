@@ -7,16 +7,17 @@
   <Border Background="{DynamicResource Mat.Surface}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="36,28" MaxWidth="680" HorizontalAlignment="Left" Spacing="18">
-        <TextBlock Text="Über ThixGate" Theme="{StaticResource MatText.PageTitle}" />
+        <TextBlock Text="Über MatGate" Theme="{StaticResource MatText.PageTitle}" />
         <Border Theme="{StaticResource MatCard}" Padding="24">
           <StackPanel Spacing="18">
             <StackPanel Orientation="Horizontal" Spacing="18">
               <Image Source="/Assets/logo-256.png" Width="88" Height="88" RenderOptions.BitmapInterpolationMode="HighQuality" />
               <StackPanel VerticalAlignment="Center" Spacing="4">
                 <TextBlock FontSize="{DynamicResource Mat.FontSize2xl}" FontWeight="SemiBold">
-                  <Run Text="Thix" /><Run Text="Gate" Foreground="{DynamicResource Mat.AccentText}" />
+                  <Run Text="Mat" /><Run Text="Gate" Foreground="{DynamicResource Mat.AccentText}" />
                 </TextBlock>
-                <TextBlock Text="Remote-Verbindungen verwalten – RDP, VNC und SSH für Windows und macOS" Theme="{StaticResource MatText.Muted}" />
+                <TextBlock Text="MatGate Desktop – für Windows und macOS" FontWeight="SemiBold" />
+                <TextBlock Text="Remote-Verbindungen verwalten – RDP, VNC und SSH" Theme="{StaticResource MatText.Muted}" />
                 <SelectableTextBlock x:Name="VersionText" FontSize="{DynamicResource Mat.FontSizeSm}" />
               </StackPanel>
             </StackPanel>
@@ -34,7 +35,7 @@
               </Grid>
             </Border>
             <TextBlock TextWrapping="Wrap" LineHeight="21"
-                       Text="ThixGate verwaltet deine Remote-Verbindungen an einem Ort: Ordner, Verbindungen (RDP, VNC, SSH) und gespeicherte Zugangsdaten. Remote Desktop und VNC laufen mit der Engine von Matgate direkt in ThixGate, SSH im eigenen Terminal, Dateien (SFTP, FTP, SMB, WebDAV), Websites und Datenbanken (SQL Server, MySQL, PostgreSQL) mit Matgates Code – alles als Tabs im Hauptfenster. Die ThixCloud gleicht die Bibliothek zwischen deinen Geräten ab (Passwörter nie), ein Matgate kann als Gateway dazukommen." />
+                       Text="MatGate Desktop ist der Desktop-Client von MatGate und verwaltet deine Remote-Verbindungen an einem Ort: Ordner, Verbindungen (RDP, VNC, SSH) und gespeicherte Zugangsdaten. Remote Desktop und VNC laufen mit der Engine des MatGate-Servers direkt in dieser App, SSH im eigenen Terminal, Dateien (SFTP, FTP, SMB, WebDAV), Websites und Datenbanken (SQL Server, MySQL, PostgreSQL) mit dem Code des MatGate-Servers – alles als Tabs im Hauptfenster. Die ThixCloud gleicht die Bibliothek zwischen deinen Geräten ab (Passwörter nie), ein MatGate-Server kann als Gateway dazukommen." />
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
               <TextBlock Text="Kanal" Theme="{StaticResource MatText.Muted}" Margin="0,3,24,3" />
               <TextBlock Grid.Column="1" x:Name="ChannelText" Margin="0,3" />
@@ -45,7 +46,7 @@
               <TextBlock Grid.Row="2" Text="Daten" Theme="{StaticResource MatText.Muted}" Margin="0,3,24,3" />
               <SelectableTextBlock Grid.Row="2" Grid.Column="1" x:Name="DataText" Margin="0,3" TextWrapping="Wrap" />
             </Grid>
-            <TextBlock Text="© Matthias Schmoldt. Gestaltung und Symbole: MatDesign (Symbole: Lucide, ISC-Lizenz). Remote-Engine aus Matgate (Mat.Remote). Avalonia und .NET (MIT)." TextWrapping="Wrap" Theme="{StaticResource MatText.Faint}" />
+            <TextBlock Text="© Matthias Schmoldt. Gestaltung und Symbole: MatDesign (Symbole: Lucide, ISC-Lizenz). Remote-Engine aus MatGate (Mat.Remote). Avalonia und .NET (MIT)." TextWrapping="Wrap" Theme="{StaticResource MatText.Faint}" />
           </StackPanel>
         </Border>
         <controls:ActionBar>

@@ -86,16 +86,16 @@ public static class MatgateRelay
         AccessPolicy.EnsureMatgateAllowed();
         if (connection.Via != ConnectVia.Matgate)
         {
-            throw new BusinessException("Diese Verbindung geht direkt, nicht über Matgate.");
+            throw new BusinessException("Diese Verbindung geht direkt, nicht über einen MatGate-Server.");
         }
 
         var account = (connection.MatgateAccountId is { } accountId ? MatgateService.Find(accountId) : null)
-            ?? throw new BusinessException("Das Matgate dieser Verbindung ist auf diesem Computer nicht eingerichtet (Gateway › Verbinden über).");
+            ?? throw new BusinessException("Der MatGate-Server dieser Verbindung ist auf diesem Computer nicht eingerichtet (Gateway › Verbinden über).");
         var token = MatgateService.ReadToken(account)
-            ?? throw new BusinessException($"Dieser Computer ist bei „{account.Name}“ nicht angemeldet (Matgate › Anmelden).");
+            ?? throw new BusinessException($"Dieser Computer ist bei „{account.Name}“ nicht angemeldet (MatGate-Server › Anmelden).");
         if (connection.MatgateConnectionId is not { } matgateConnection)
         {
-            throw new BusinessException("Bitte unter „Gateway“ die Verbindung in Matgate wählen, über die verbunden wird.");
+            throw new BusinessException("Bitte unter „Gateway“ die Verbindung auf dem MatGate-Server wählen, über die verbunden wird.");
         }
 
         var uri = RelayUri(account.ServerUrl, matgateConnection);
@@ -159,7 +159,7 @@ public static class MatgateRelay
             Log.Warning($"Relay over Matgate {account.Id}: {(int)status} {refused.Message}");
             throw new BusinessException(status switch
             {
-                HttpStatusCode.Unauthorized => $"Dieser Computer ist bei „{account.Name}“ nicht mehr angemeldet – bitte neu anmelden (Matgate › Anmelden).",
+                HttpStatusCode.Unauthorized => $"Dieser Computer ist bei „{account.Name}“ nicht mehr angemeldet – bitte neu anmelden (MatGate-Server › Anmelden).",
                 HttpStatusCode.NotFound => $"Diese Verbindung gibt es in „{account.Name}“ nicht (mehr), oder du darfst dich nicht mit ihr verbinden.",
                 HttpStatusCode.BadGateway => $"„{account.Name}“ erreicht den Host dieser Verbindung nicht.",
                 HttpStatusCode.TooManyRequests => $"„{account.Name}“ nimmt gerade keine weitere Verbindung an – bitte gleich noch einmal.",

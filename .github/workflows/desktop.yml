@@ -272,7 +272,7 @@ jobs:
           if [ "$channel" = "release" ]; then prerelease=""; title="ThixGate (Release-Kanal)"; else prerelease="--prerelease"; title="ThixGate (Nightly-Kanal)"; fi
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --target "$GITHUB_SHA" --title "$title" $prerelease \
-              --notes "Neuester Build des Kanals ${channel}. Windows: ThixGateSetup.exe installiert oder aktualisiert ThixGate. macOS: ThixGate-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und ThixGate in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
+              --notes "Neuester Build des Kanals ${channel}. Windows: ThixGateSetup.exe installiert oder aktualisiert MatGate. macOS: ThixGate-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und MatGate in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
           fi
           shopt -s nullglob
           gh release upload "$tag" artifacts/ThixGateSetup.exe artifacts/ThixGate-macOS-*.zip artifacts/ThixGate-macOS-*.dmg --clobber

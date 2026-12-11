@@ -125,7 +125,7 @@ public sealed class ConnectionForm : UserControl
         AutomationProperties.SetName(_url, "Adresse der Website");
         AutomationProperties.SetName(_rootPath, "Startordner");
         AutomationProperties.SetName(_database, "Datenbank");
-        _urlField = fields.Add(nameof(RemoteConnection.Url), "Adresse der Website", _url, "Ohne http(s):// nimmt ThixGate https.", general);
+        _urlField = fields.Add(nameof(RemoteConnection.Url), "Adresse der Website", _url, "Ohne http(s):// nimmt MatGate https.", general);
         _rootField = fields.Add(nameof(RemoteConnection.RootPath), "Startordner", _rootPath, "Der Ordner, in dem die Verbindung beginnt und den sie nicht verlässt (SMB: Freigabe/Ordner; leer: ganz oben).", general);
         _databaseField = fields.Add(nameof(RemoteConnection.Database), "Datenbank", _database, tab: general);
         // A switch among fields: no line below, the room a field leaves before the next one.
@@ -141,12 +141,12 @@ public sealed class ConnectionForm : UserControl
         _driveMode.SelectionChanged += (_, _) => _driveFolders.IsVisible = _addFolder.IsVisible = _driveMode.SelectedIndex == 2;
         _addFolder.Click += async (_, _) => await AddFolderAsync();
         _monitorRow = fields.Add(nameof(RemoteConnection.Monitors), "Monitore", new StackPanel { Children = { _monitorMode, _monitorChoices } },
-            "Mehrere Monitore: die Sitzung im Vollbild über alle gewählten; ein gewählter Monitor allein: Vollbild auf ihm. Nicht bei einer Sitzung auf Matgate.", _displayTab);
+            "Mehrere Monitore: die Sitzung im Vollbild über alle gewählten; ein gewählter Monitor allein: Vollbild auf ihm. Nicht bei einer Sitzung auf dem MatGate-Server.", _displayTab);
         AutomationProperties.SetName(_playSound, "Ton abspielen");
         _soundRow = FormFields.SwitchRow("Ton abspielen", "Der Ton des Remote-Desktops kommt aus den Lautsprechern dieses Computers; in der Sitzung lässt er sich ein- und ausschalten.", _playSound);
         _driveRow = fields.Add(nameof(RemoteConnection.Drives), "Laufwerke",
             new StackPanel { Children = { _driveMode, _driveFolders, new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Margin = new Avalonia.Thickness(0, 8, 0, 0), Children = { _addFolder } } } },
-            "Ordner dieses Computers erscheinen im Explorer des Remote-PCs („… auf " + ThixGate.Core.Infrastructure.AppInfo.MachineName + "“); ein Ordner, den es auf einem anderen Computer nicht gibt, fehlt dort. Nicht bei einer Sitzung auf Matgate.", _displayTab);
+            "Ordner dieses Computers erscheinen im Explorer des Remote-PCs („… auf " + ThixGate.Core.Infrastructure.AppInfo.MachineName + "“); ein Ordner, den es auf einem anderen Computer nicht gibt, fehlt dort. Nicht bei einer Sitzung auf dem MatGate-Server.", _displayTab);
 
         EditLayout.ColumnOf(general).Children.AddRange(
         [
@@ -156,7 +156,7 @@ public sealed class ConnectionForm : UserControl
                 fields.Add(nameof(RemoteConnection.Host), "Adresse", _host, "Rechnername oder IP-Adresse", general),
                 fields.Add(nameof(RemoteConnection.Port), "Port", _port, "Leer: Standard", general)),
             _deskIdField = fields.Add("DeskId", "Desk-ID", _deskId, "Die neun Ziffern, die der andere PC anzeigt (oder die ein Gerät auf dem Server hat).", general),
-            _deskAccountField = fields.Add(nameof(RemoteConnection.DeskAccountId), "Konto", _deskAccount, "Der Desk-Server (Matgate oder MatDesk), bei dem diese Desk-ID liegt. Konten unter „Desk“.", general),
+            _deskAccountField = fields.Add(nameof(RemoteConnection.DeskAccountId), "Konto", _deskAccount, "Der Desk-Server (MatGate-Server oder MatDesk), bei dem diese Desk-ID liegt. Konten unter „Desk“.", general),
             _deskModeField = fields.Add(nameof(RemoteConnection.DeskViewOnly), "Modus", _deskMode,
                 "Steuern: Maus und Tastatur gehen an den anderen PC. Nur ansehen: du siehst zu, nichts erreicht den PC – in der Sitzung kannst du die Steuerung anfordern (die Person dort muss zustimmen).", general),
             _urlField,
@@ -169,7 +169,7 @@ public sealed class ConnectionForm : UserControl
         EditLayout.ColumnOf(signIn).Children.AddRange(
         [
             fields.Add(nameof(RemoteConnection.CredentialId), "Zugangsdaten", _credential,
-                "Gespeicherte Zugangsdaten gelten für viele Verbindungen. Ohne: Benutzer hier, das Passwort fragt ThixGate beim Verbinden.", signIn),
+                "Gespeicherte Zugangsdaten gelten für viele Verbindungen. Ohne: Benutzer hier, das Passwort fragt die App beim Verbinden.", signIn),
             _userField,
             _domainField,
             _keyField,
@@ -177,7 +177,7 @@ public sealed class ConnectionForm : UserControl
         ]);
         EditLayout.ColumnOf(_displayTab).Children.AddRange(
         [
-            fields.Add(nameof(RemoteConnection.Quality), "Bildqualität", _quality, "Die Stufen der Engine von Matgate.", _displayTab),
+            fields.Add(nameof(RemoteConnection.Quality), "Bildqualität", _quality, "Die Stufen der Engine des MatGate-Servers.", _displayTab),
             fields.Add(nameof(RemoteConnection.Resolution), "Auflösung", _resolution, "auto: folgt dem Fenster · native: wie der Server sie hat · oder feste Größe", _displayTab),
             _monitorRow,
             _driveRow,
@@ -185,16 +185,16 @@ public sealed class ConnectionForm : UserControl
             _keyboardRow,
             _certificateRow,
         ]);
-        _matgateField = fields.Add(nameof(RemoteConnection.MatgateConnectionId), "Verbindung in Matgate", _matgateConnection,
-            "Matgate verbindet mit Adresse und Port seiner Verbindung (auch durch seinen Tunnel); Benutzer und Passwort kommen von hier.", gateway);
-        _sessionOnMatgateRow = FormFields.SwitchRow("Sitzung auf Matgate",
-            "Matgate selbst verbindet sich – mit der Anmeldung, die dort gespeichert ist – und schickt das Bild hierher. Für Verbindungen, deren Passwort nur Matgate kennt oder die du nur ansehen darfst.",
+        _matgateField = fields.Add(nameof(RemoteConnection.MatgateConnectionId), "Verbindung auf dem MatGate-Server", _matgateConnection,
+            "Der MatGate-Server verbindet mit Adresse und Port seiner Verbindung (auch durch seinen Tunnel); Benutzer und Passwort kommen von hier.", gateway);
+        _sessionOnMatgateRow = FormFields.SwitchRow("Sitzung auf dem MatGate-Server",
+            "Der MatGate-Server selbst verbindet sich – mit der Anmeldung, die dort gespeichert ist – und schickt das Bild hierher. Für Verbindungen, deren Passwort nur der Server kennt oder die du nur ansehen darfst.",
             _sessionOnMatgate, isLast: true);
         _matgateConnection.SelectionChanged += (_, _) => ApplyWatchOnly();
         EditLayout.ColumnOf(gateway).Children.AddRange(
         [
             fields.Add(nameof(RemoteConnection.MatgateAccountId), "Verbinden über", _via,
-                "Direkt von diesem Computer – oder über ein Matgate, wenn das Ziel nur von dort erreichbar ist (Matgate-Konten unter „Matgate“).", gateway),
+                "Direkt von diesem Computer – oder über einen MatGate-Server, wenn das Ziel nur von dort erreichbar ist (die Server unter „MatGate-Server“).", gateway),
             _matgateField,
             _sessionOnMatgateRow,
         ]);
@@ -280,7 +280,7 @@ public sealed class ConnectionForm : UserControl
         _credential.ItemsSource = new[] { "Keine – Benutzer hier angeben" }.Concat(_credentials.Select(credential =>
             $"{credential.Name} ({(credential.Domain.Length > 0 ? credential.Domain + "\\" : "")}{credential.UserName})")).ToList();
         _accounts = AccessPolicy.IsMatgateDisabled ? [] : MatgateService.Accounts();
-        _via.ItemsSource = new[] { "Direkt" }.Concat(_accounts.Select(account => $"Matgate „{account.Name}“")).ToList();
+        _via.ItemsSource = new[] { "Direkt" }.Concat(_accounts.Select(account => $"MatGate-Server „{account.Name}“")).ToList();
         _deskAccounts = AccessPolicy.IsMatgateDisabled ? [] : DeskServers.Accounts();
         _deskAccount.ItemsSource = _deskAccounts.Select(account => $"{account.Name} ({DeskServers.DisplayKind(account.Kind)})").ToList();
 
@@ -380,9 +380,9 @@ public sealed class ConnectionForm : UserControl
             $"{item.Name} · {item.Host}{(item.Port > 0 ? ":" + item.Port.ToString(CultureInfo.InvariantCulture) : "")}{(item.Folder.Length > 0 ? " (" + item.Folder.Replace("/", " › ") + ")" : "")}").ToList();
         _matgateConnection.SelectedIndex = _matgateKeep is { } keep ? _matgateItems.ToList().FindIndex(item => item.Id == keep) : -1;
         _matgateConnection.PlaceholderText = account is null ? ""
-            : !account.IsSignedIn ? "Erst bei diesem Matgate anmelden (Matgate › Anmelden)"
-            : library is null ? "Die Verbindungen dieses Matgate sind noch nicht gelesen"
-            : _matgateItems.Count == 0 ? "Keine Verbindung dieses Protokolls in Matgate"
+            : !account.IsSignedIn ? "Erst bei diesem MatGate-Server anmelden (MatGate-Server › Anmelden)"
+            : library is null ? "Die Verbindungen dieses MatGate-Servers sind noch nicht gelesen"
+            : _matgateItems.Count == 0 ? "Keine Verbindung dieses Protokolls auf dem MatGate-Server"
             : "Bitte wählen";
         _sessionOnMatgateRow.IsVisible = account is not null && protocol.IsScreen();
         ApplyWatchOnly();

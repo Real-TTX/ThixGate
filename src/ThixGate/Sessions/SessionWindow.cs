@@ -20,7 +20,7 @@ public sealed class SessionWindow : Window
     private bool _minimizing;
 
     // A desk session says its direction and mode in the title ("Sie steuern Kasse – Desk – ThixGate").
-    private static string TitleOf(SessionView view, string protocol) => $"{view.DirectionText ?? view.Connection.Name} – {protocol} – ThixGate";
+    private static string TitleOf(SessionView view, string protocol) => $"{view.DirectionText ?? view.Connection.Name} – {protocol} – {Core.Infrastructure.AppInfo.DisplayName}";
 
     internal SessionWindow(SessionView view)
     {

@@ -36,14 +36,14 @@ public static class MatgateService
         var name = account.Name.Trim();
         if (name.Length == 0)
         {
-            throw new BusinessException("Bitte geben Sie dem Matgate einen Namen.", nameof(MatgateAccount.Name));
+            throw new BusinessException("Bitte geben Sie dem MatGate-Server einen Namen.", nameof(MatgateAccount.Name));
         }
 
         var url = CloudSyncService.NormalizeServerUrl(account.ServerUrl);
         var accounts = Accounts();
         if (accounts.Any(item => item.Id != account.Id && string.Equals(item.ServerUrl, url, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new BusinessException("Dieses Matgate ist schon eingerichtet.", nameof(MatgateAccount.ServerUrl));
+            throw new BusinessException("Dieser MatGate-Server ist schon eingerichtet.", nameof(MatgateAccount.ServerUrl));
         }
 
         var saved = account with { Name = name, ServerUrl = url, UserName = account.UserName.Trim() };
@@ -64,7 +64,7 @@ public static class MatgateService
         AccessPolicy.EnsureConfigurationEditable();
         if (Find(id) is null)
         {
-            throw new BusinessException("Dieses Matgate gibt es nicht mehr.");
+            throw new BusinessException("Diesen MatGate-Server gibt es nicht mehr.");
         }
 
         foreach (var connection in LibraryService.Connections().Where(connection => connection.MatgateAccountId == id))
@@ -90,14 +90,14 @@ public static class MatgateService
             var health = await http.GetFromJsonAsync<HealthAnswer>(url + "/health", timeout.Token);
             result = health switch
             {
-                { App: "matgate" } => new MatgateCheck(true, health.Version ?? "", $"Matgate {health.Version} ist erreichbar."),
-                { Status: "ok" } => new MatgateCheck(true, "", "Matgate ist erreichbar (eine ältere Version ohne Versionsangabe)."),
-                _ => new MatgateCheck(false, "", "Unter dieser Adresse antwortet kein Matgate."),
+                { App: "matgate" } => new MatgateCheck(true, health.Version ?? "", $"MatGate-Server {health.Version} ist erreichbar."),
+                { Status: "ok" } => new MatgateCheck(true, "", "Der MatGate-Server ist erreichbar (eine ältere Version ohne Versionsangabe)."),
+                _ => new MatgateCheck(false, "", "Unter dieser Adresse antwortet kein MatGate-Server."),
             };
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or NotSupportedException)
         {
-            result = new MatgateCheck(false, "", $"Matgate ist unter {url} nicht erreichbar.");
+            result = new MatgateCheck(false, "", $"Der MatGate-Server ist unter {url} nicht erreichbar.");
         }
 
         if (accountId is { } id && Find(id) is not null && result.IsMatgate)
@@ -124,7 +124,7 @@ public static class MatgateService
     {
         AccessPolicy.EnsureMatgateAllowed();
         var account = Require(id);
-        var token = await AppSignIn.RunAsync(account.ServerUrl, ClientId, "ThixGate", "Matgate", () => CreateHttp(), openBrowser, cancellationToken);
+        var token = await AppSignIn.RunAsync(account.ServerUrl, ClientId, AppInfo.DisplayName, $"„{account.Name}“", () => CreateHttp(), openBrowser, cancellationToken);
         var protectedToken = TokenStore.Save(id.ToString("D"), token.Token, SecretKind.Matgate);
         SettingsService.UpdateMatgateAccounts(list => [.. list.Select(item => item.Id == id
             ? item with
@@ -213,12 +213,12 @@ public static class MatgateService
             }
             else
             {
-                throw new BusinessException($"Matgate hat die Bibliothek nicht geliefert ({(int)response.StatusCode}).");
+                throw new BusinessException($"Der MatGate-Server hat die Bibliothek nicht geliefert ({(int)response.StatusCode}).");
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            throw new BusinessException($"Matgate ist unter {account.ServerUrl} nicht erreichbar.");
+            throw new BusinessException($"Der MatGate-Server ist unter {account.ServerUrl} nicht erreichbar.");
         }
 
         SettingsService.UpdateMatgateAccounts(list => [.. list.Select(item => item.Id == id
@@ -255,10 +255,10 @@ public static class MatgateService
     /// </summary>
     public static RemoteConnection AsConnection(Guid accountId, MatgateConnectionItem item)
     {
-        var protocol = item.ProtocolKind ?? throw new BusinessException("Diese Art von Verbindung öffnet ThixGate nicht.");
+        var protocol = item.ProtocolKind ?? throw new BusinessException("Diese Art von Verbindung öffnet diese App nicht.");
         if (item.IsWatchOnly && !protocol.IsScreen())
         {
-            throw new BusinessException("Diese Verbindung darfst du in Matgate nur ansehen – das geht nur in Matgate selbst.");
+            throw new BusinessException("Diese Verbindung darfst du auf dem MatGate-Server nur ansehen – das geht nur dort im Browser.");
         }
 
         return new RemoteConnection
@@ -302,7 +302,7 @@ public static class MatgateService
         }
 
         var item = Library(accountId)?.Connections.FirstOrDefault(connection => connection.Id == matgateConnectionId)
-            ?? throw new BusinessException("Diese Verbindung gibt es in Matgate nicht (mehr).");
+            ?? throw new BusinessException("Diese Verbindung gibt es auf dem MatGate-Server nicht (mehr).");
         var connection = AsConnection(accountId, item) with { Id = Guid.NewGuid(), FolderId = EnsureFolder(item.Folder) };
         return LibraryService.SaveConnection(connection);
     }
@@ -352,7 +352,7 @@ public static class MatgateService
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            throw new BusinessException($"Matgate ist unter {account.ServerUrl} nicht erreichbar.");
+            throw new BusinessException($"Der MatGate-Server ist unter {account.ServerUrl} nicht erreichbar.");
         }
 
         Log.Info($"Matgate {accountId}: connection {saved.Id} {(matgateConnectionId is null ? "created" : "changed")}.");
@@ -376,7 +376,7 @@ public static class MatgateService
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            throw new BusinessException($"Matgate ist unter {account.ServerUrl} nicht erreichbar.");
+            throw new BusinessException($"Der MatGate-Server ist unter {account.ServerUrl} nicht erreichbar.");
         }
 
         Log.Info($"Matgate {accountId}: connection {matgateConnectionId} deleted.");
@@ -481,9 +481,9 @@ public static class MatgateService
             (_, "required") => "Bitte ausfüllen.",
             (_, "too_long") => "Das ist zu lang.",
             (_, "invalid") => "Das ist ungültig.",
-            (_, "protocol_fixed") => "Das Protokoll einer Verbindung lässt sich in Matgate nicht ändern.",
-            (_, "protocol") => "Matgate nimmt hier nur Remote Desktop, VNC und SSH an.",
-            _ => $"Matgate hat das nicht angenommen ({(int)response.StatusCode}).",
+            (_, "protocol_fixed") => "Das Protokoll einer Verbindung lässt sich auf dem MatGate-Server nicht ändern.",
+            (_, "protocol") => "Der MatGate-Server nimmt hier nur Remote Desktop, VNC und SSH an.",
+            _ => $"Der MatGate-Server hat das nicht angenommen ({(int)response.StatusCode}).",
         };
         throw new BusinessException(message, field);
     }
@@ -539,7 +539,7 @@ public static class MatgateService
         return http;
     }
 
-    private static MatgateAccount Require(Guid id) => Find(id) ?? throw new BusinessException("Dieses Matgate gibt es nicht mehr.");
+    private static MatgateAccount Require(Guid id) => Find(id) ?? throw new BusinessException("Diesen MatGate-Server gibt es nicht mehr.");
 
     private static void ForgetSignIn(Guid id)
     {

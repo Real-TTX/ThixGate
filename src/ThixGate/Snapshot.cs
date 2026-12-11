@@ -179,7 +179,7 @@ internal static class Snapshot
                 return;
             }
 
-            run.Progress.Report(new MatSetupReport($"Installiere ThixGate nach {ProgramFolder}", MatSetupStepState.Done));
+            run.Progress.Report(new MatSetupReport($"Installiere MatGate nach {ProgramFolder}", MatSetupStepState.Done));
             run.Progress.Report(new MatSetupReport("Programmdatei kopiert", MatSetupStepState.Done));
             run.Progress.Report(new MatSetupReport("Startmenü-Eintrag angelegt", MatSetupStepState.Done));
             run.Progress.Report(new MatSetupReport("Autostart bei der Windows-Anmeldung eingerichtet", MatSetupStepState.Running, 65));

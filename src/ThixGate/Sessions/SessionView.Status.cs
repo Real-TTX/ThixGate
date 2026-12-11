@@ -400,8 +400,8 @@ public sealed partial class SessionView
         // Über Matgate: the two legs of it on their own.
         if (_connection.Via == ConnectVia.Matgate)
         {
-            rows.Add(("  bis Matgate", _toMatgate is { } toMatgate ? Milliseconds(toMatgate) : "–", null));
-            rows.Add(("  Matgate → Host", _hostLatency is { } host ? Milliseconds(host) : "meldet Matgate nicht", null));
+            rows.Add(("  bis MatGate-Server", _toMatgate is { } toMatgate ? Milliseconds(toMatgate) : "–", null));
+            rows.Add(("  MatGate-Server → Host", _hostLatency is { } host ? Milliseconds(host) : "meldet der Server nicht", null));
         }
 
         rows.AddRange(

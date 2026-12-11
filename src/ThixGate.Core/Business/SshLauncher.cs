@@ -122,7 +122,7 @@ public static class SshLauncher
     {
         if (OperatingSystem.IsWindows())
         {
-            Start("cmd.exe", ["/c", "start", "\"ThixGate\"", commandLine]);
+            Start("cmd.exe", ["/c", "start", $"\"{AppInfo.DisplayName}\"", commandLine]);
         }
         else
         {

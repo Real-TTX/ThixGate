@@ -67,21 +67,21 @@ public sealed class MatgateConnectionForm : UserControl
         var notes = _layout.AddTab("Notizen");
 
         _sharedRow = FormFields.SwitchRow("Mit anderen teilen",
-            "Aus: deine eigene Verbindung in Matgate. An: eine gemeinsame, die Matgates Verwalter anderen freigeben.", _shared, isLast: true);
-        _urlField = fields.Add(nameof(MatgateConnectionDraft.Url), "Adresse der Website", _url, "Ohne http(s):// nimmt Matgate https.", general);
+            "Aus: deine eigene Verbindung auf dem MatGate-Server. An: eine gemeinsame, die die Verwalter des Servers anderen freigeben.", _shared, isLast: true);
+        _urlField = fields.Add(nameof(MatgateConnectionDraft.Url), "Adresse der Website", _url, "Ohne http(s):// nimmt der MatGate-Server https.", general);
         _rootField = fields.Add(nameof(MatgateConnectionDraft.RootPath), "Startordner", _rootPath, "SMB: Freigabe/Ordner; leer: ganz oben.", general);
         _databaseField = fields.Add(nameof(MatgateConnectionDraft.Database), "Datenbank", _database, tab: general);
         EditLayout.ColumnOf(general).Children.AddRange(
         [
-            fields.Add(nameof(MatgateConnectionDraft.Name), "Name", _name, "So erscheint die Verbindung in Matgate und hier.", general),
+            fields.Add(nameof(MatgateConnectionDraft.Name), "Name", _name, "So erscheint die Verbindung auf dem MatGate-Server und hier.", general),
             fields.Add(nameof(MatgateConnectionDraft.Protocol), "Protokoll", _protocol, tab: general),
             _addressRow = FormFields.AddressAndPort(
-                fields.Add(nameof(MatgateConnectionDraft.Host), "Adresse", _host, "Wie Matgate das Ziel erreicht", general),
+                fields.Add(nameof(MatgateConnectionDraft.Host), "Adresse", _host, "Wie der MatGate-Server das Ziel erreicht", general),
                 fields.Add(nameof(MatgateConnectionDraft.Port), "Port", _port, "Leer: Standard", general)),
             _urlField,
             _rootField,
             _databaseField,
-            fields.Add(nameof(MatgateConnectionDraft.Folder), "Ordner in Matgate", _folder, "Unterordner mit „/“; leer: keiner.", general),
+            fields.Add(nameof(MatgateConnectionDraft.Folder), "Ordner auf dem MatGate-Server", _folder, "Unterordner mit „/“; leer: keiner.", general),
             _sharedRow,
         ]);
         _domainField = fields.Add(nameof(MatgateConnectionDraft.Domain), "Domäne", _domain, "Leer bei lokalen Konten; sonst z. B. FIRMA.", signIn);
@@ -103,15 +103,15 @@ public sealed class MatgateConnectionForm : UserControl
             MatgateConnectionItem? saved = null;
             if (await _layout.RunAsync(async () => saved = await MatgateService.SaveConnectionAsync(_accountId, _existing?.Id, Collect())))
             {
-                Closed?.Invoke($"„{saved!.Name}“ wurde in Matgate gespeichert.");
+                Closed?.Invoke($"„{saved!.Name}“ wurde auf dem MatGate-Server gespeichert.");
             }
         };
         _layout.Back.Click += (_, _) => Closed?.Invoke(null);
         _layout.Delete.Click += async (_, _) =>
         {
             if (_existing is not { } item
-                || !await ConfirmDialog.AskAsync(Ui.WindowOf(this), "In Matgate löschen?",
-                    $"„{item.Name}“ wird in Matgate gelöscht – für alle, die sie dort nutzen. Eigene Verbindungen, die darüber verbinden, gehen dann nicht mehr.",
+                || !await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Auf dem MatGate-Server löschen?",
+                    $"„{item.Name}“ wird auf dem MatGate-Server gelöscht – für alle, die sie dort nutzen. Eigene Verbindungen, die darüber verbinden, gehen dann nicht mehr.",
                     "Löschen", isDestructive: true))
             {
                 return;
@@ -119,7 +119,7 @@ public sealed class MatgateConnectionForm : UserControl
 
             if (await _layout.RunAsync(() => MatgateService.DeleteConnectionAsync(_accountId, item.Id)))
             {
-                Closed?.Invoke($"„{item.Name}“ wurde in Matgate gelöscht.");
+                Closed?.Invoke($"„{item.Name}“ wurde auf dem MatGate-Server gelöscht.");
             }
         };
         Content = _layout;
@@ -165,14 +165,14 @@ public sealed class MatgateConnectionForm : UserControl
         _rootPath.Text = draft.RootPath;
         _database.Text = draft.Database;
         _passwordNote.Text = _existing?.HasStoredLogin == true
-            ? "Matgate hat ein Passwort für diese Verbindung gespeichert. Es bleibt dort – ändern nur in Matgate."
-            : "ThixGate schickt Matgate nie ein Passwort. Ein gespeichertes Passwort setzt du in Matgate; sonst fragt die Sitzung danach.";
+            ? "Der MatGate-Server hat ein Passwort für diese Verbindung gespeichert. Es bleibt dort – ändern nur auf dem Server."
+            : "Diese App schickt dem MatGate-Server nie ein Passwort. Ein gespeichertes Passwort setzt du auf dem Server; sonst fragt die Sitzung danach.";
 
         // Own or shared: only when there is a choice, only for a new one.
         var user = library?.User;
         _sharedRow.IsVisible = _existing is null && user is { CanCreatePrivate: true, CanCreateShared: true };
         var (protocolName, icon) = Protocols.Of(draft.Protocol);
-        _layout.SetHead(icon, _existing?.Name ?? "Neue Verbindung in Matgate",
+        _layout.SetHead(icon, _existing?.Name ?? "Neue Verbindung auf dem MatGate-Server",
             _existing is null ? $"In „{account?.Name}“" : $"{protocolName} · {draft.Host} · in „{account?.Name}“");
         _layout.Delete.IsVisible = _existing?.CanDelete == true;
         _layout.Save.IsEnabled = _existing?.CanEdit ?? user?.CanCreate == true;
@@ -180,7 +180,7 @@ public sealed class MatgateConnectionForm : UserControl
         _layout.Back.IsEnabled = true;
         if (_existing is { CanEdit: false })
         {
-            _layout.Message.Show("Diese Verbindung darfst du in Matgate nicht bearbeiten.", InfoSeverity.Info);
+            _layout.Message.Show("Diese Verbindung darfst du auf dem MatGate-Server nicht bearbeiten.", InfoSeverity.Info);
         }
 
         ApplyProtocol();

@@ -62,8 +62,8 @@ public sealed partial class SessionView
             return "Direkt";
         }
 
-        var name = _connection.MatgateAccountId is { } id && MatgateService.Find(id) is { } account ? account.Name : "Matgate";
-        return _connection.SessionOnMatgate ? $"Auf Matgate · {name}" : $"Über Matgate · {name}";
+        var name = _connection.MatgateAccountId is { } id && MatgateService.Find(id) is { } account ? account.Name : "MatGate-Server";
+        return _connection.SessionOnMatgate ? $"Auf MatGate-Server · {name}" : $"Über MatGate-Server · {name}";
     }
 
     /// <summary>The quality the session runs with ("auto", "medium", "low", "fast"; tests).</summary>
@@ -101,7 +101,7 @@ public sealed partial class SessionView
         var (icon, text, tone) = IsDesk ? ("share", "Desk", "Mat.AccentText")
             : _connection.Via == ConnectVia.Direct
             ? ("link", "Direkt", "Mat.TextMuted")
-            : _connection.SessionOnMatgate ? ("server", "Sitzung auf Matgate", "Mat.AccentText") : ("route", "Über Matgate", "Mat.AccentText");
+            : _connection.SessionOnMatgate ? ("server", "Sitzung auf MatGate-Server", "Mat.AccentText") : ("route", "Über MatGate-Server", "Mat.AccentText");
         _routeLabel = new IconLabel { Icon = icon, Text = text };
         _routeLabel.Use(TemplatedControl.ForegroundProperty, tone);
         _route.Child = _routeLabel;

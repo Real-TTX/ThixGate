@@ -23,7 +23,7 @@ public static class DeskServers
 {
     public const string ClientId = "thixdesk";
 
-    private const string NotDesk = "antwortet kein Desk-Server (Matgate ab 0.66 oder MatDesk).";
+    private const string NotDesk = "antwortet kein Desk-Server (MatGate-Server ab 0.66 oder MatDesk).";
 
     internal static Func<HttpMessageHandler>? HandlerForTests { get; set; }
 
@@ -124,7 +124,7 @@ public static class DeskServers
 
             if (info.Api < DeskApi.Version)
             {
-                return new DeskServerCheck(null, $"Dieser Server spricht die Desk-API {info.Api}; ThixGate braucht mindestens Version {DeskApi.Version}. Bitte den Server aktualisieren.");
+                return new DeskServerCheck(null, $"Dieser Server spricht die Desk-API {info.Api}; diese App braucht mindestens Version {DeskApi.Version}. Bitte den Server aktualisieren.");
             }
 
             return new DeskServerCheck(info, $"{DisplayKind(info.Kind)} {info.Version} ist erreichbar.");
@@ -159,7 +159,7 @@ public static class DeskServers
     /// <summary>"Matgate" or "MatDesk" for the kind a server reports.</summary>
     public static string DisplayKind(string kind) => kind switch
     {
-        DeskApi.KindMatgate => "Matgate",
+        DeskApi.KindMatgate => "MatGate-Server",
         DeskApi.KindMatDesk => "MatDesk",
         _ => kind.Length > 0 ? kind : "Desk-Server",
     };
@@ -204,7 +204,7 @@ public static class DeskServers
     {
         AccessPolicy.EnsureMatgateAllowed();
         var account = Require(id);
-        var token = await AppSignIn.RunAsync(account.ServerUrl, ClientId, "ThixGate", $"„{account.Name}“", () => CreateHttp(), openBrowser, cancellationToken);
+        var token = await AppSignIn.RunAsync(account.ServerUrl, ClientId, AppInfo.DisplayName, $"„{account.Name}“", () => CreateHttp(), openBrowser, cancellationToken);
         var protectedToken = TokenStore.Save(id.ToString("D"), token.Token, SecretKind.Desk);
         SettingsService.UpdateDeskAccounts(list => [.. list.Select(item => item.Id == id
             ? item with

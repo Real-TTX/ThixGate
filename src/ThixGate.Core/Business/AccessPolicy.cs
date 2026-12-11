@@ -47,7 +47,7 @@ public static class AccessPolicy
     {
         if (IsMatgateDisabled)
         {
-            throw new BusinessException("Matgate wurde von einem Administrator deaktiviert (Richtlinie DisableMatgate).");
+            throw new BusinessException("Der MatGate-Server wurde von einem Administrator deaktiviert (Richtlinie DisableMatgate).");
         }
     }
 

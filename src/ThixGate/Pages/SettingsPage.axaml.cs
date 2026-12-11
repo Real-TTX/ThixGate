@@ -233,7 +233,7 @@ public partial class SettingsPage : UserControl
     private async void OnResetClick(object? sender, RoutedEventArgs e)
     {
         if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Einstellungen zurücksetzen?",
-                "Erscheinungsbild, Sitzungen und Updates gehen auf den Anfang. Verbindungen, Zugangsdaten, ThixCloud und Matgate bleiben.",
+                "Erscheinungsbild, Sitzungen und Updates gehen auf den Anfang. Verbindungen, Zugangsdaten, ThixCloud und MatGate-Server bleiben.",
                 "Zurücksetzen", isDestructive: true))
         {
             return;

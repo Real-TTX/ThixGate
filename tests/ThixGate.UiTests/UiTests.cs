@@ -291,7 +291,7 @@ public sealed partial class UiTests
         // TRAY-01: name and version, the state, Open, ThixGate's own items, Settings and the log folder, Quit last.
         Assert.Equal([MatTrayRole.Title, MatTrayRole.State, MatTrayRole.Separator, MatTrayRole.Open, MatTrayRole.Separator], roles.Take(5));
         Assert.Equal([MatTrayRole.Settings, MatTrayRole.LogFolder, MatTrayRole.Separator, MatTrayRole.Quit], roles.TakeLast(4));
-        Assert.Equal($"ThixGate {AppInfo.Version}", entries[0].Text);
+        Assert.Equal($"MatGate {AppInfo.Version}", entries[0].Text);
         Assert.Contains(entries, entry => entry.Role == MatTrayRole.Own && entry.Text.Trim() == "Terminalserver (RDP)" && entry.IsEnabled);
         Assert.Contains(entries, entry => entry.Role == MatTrayRole.Own && entry.Text.Trim() == "Raspberry Pi Werkstatt (VNC)");
         Assert.Equal("Beenden", entries[^1].Text);
@@ -397,9 +397,9 @@ public sealed partial class UiTests
         var tree = window.LibraryTree;
         Assert.True(tree.IsVisible);
         Assert.True(window.Menu.ConnectionsItem.IsCurrent);
-        Assert.Equal(["Zugangsdaten", "Matgate", "Desk"], window.Menu.Items.Select(item => item.Label));
+        Assert.Equal(["Zugangsdaten", "MatGate-Server", "Desk"], window.Menu.Items.Select(item => item.Label));
         string[] Names() => [.. tree.Rows.Select(row => row.Name)];
-        Assert.Equal(["Büro", "Kunden", "Labor", "Matgate Büro"], Names());
+        Assert.Equal(["Büro", "Kunden", "Labor", "MatGate Büro"], Names());
 
         // The keys of a tree: Right opens, Down goes on, Enter on a folder closes it again, Left goes up to the folder.
         tree.List.SelectedIndex = 0;
@@ -407,7 +407,7 @@ public sealed partial class UiTests
         (tree.List.ContainerFromIndex(0) as ListBoxItem)!.Focus();
         window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
         Settle(window);
-        Assert.Equal(["Büro", "Dateiserver", "Terminalserver", "Kunden", "Labor", "Matgate Büro"], Names());
+        Assert.Equal(["Büro", "Dateiserver", "Terminalserver", "Kunden", "Labor", "MatGate Büro"], Names());
         Assert.Equal([SampleData.OfficeFolderId], SettingsService.Get().ExpandedFolders);
         tree.List.SelectedIndex = 2;
         Settle(window);
@@ -417,7 +417,7 @@ public sealed partial class UiTests
         Assert.Equal("Büro", tree.Selected!.Name);
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
         Settle(window);
-        Assert.Equal(["Büro", "Kunden", "Labor", "Matgate Büro"], Names());
+        Assert.Equal(["Büro", "Kunden", "Labor", "MatGate Büro"], Names());
 
         // A click on a folder opens it and shows its connections; "Alle Verbindungen" shows all again.
         var labor = (ListBoxItem)tree.List.ContainerFromIndex(2)!;
@@ -425,7 +425,7 @@ public sealed partial class UiTests
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         Settle(window);
-        Assert.Equal(["Büro", "Kunden", "Labor", "Build-Agent", "Raspberry Pi Werkstatt", "Matgate Büro"], Names());
+        Assert.Equal(["Büro", "Kunden", "Labor", "Build-Agent", "Raspberry Pi Werkstatt", "MatGate Büro"], Names());
         Assert.Same(window.ConnectionsPage, window.CurrentPage);
         Assert.Equal(2, window.ConnectionsPage.List.ItemCount);
         Assert.Equal("Labor", tree.Selected!.Name);
@@ -475,7 +475,7 @@ public sealed partial class UiTests
 
         Click(SampleData.MatgateAccountId);
         Click(LibraryTreeRow.MatgateFolderId(SampleData.MatgateAccountId, "Rechenzentrum"));
-        Assert.Equal(["Matgate Büro", "Kunden", "Rechenzentrum", "Git", "Leitstand", "SQL-Server"], Names().SkipWhile(name => name != "Matgate Büro"));
+        Assert.Equal(["MatGate Büro", "Kunden", "Rechenzentrum", "Git", "Leitstand", "SQL-Server"], Names().SkipWhile(name => name != "MatGate Büro"));
         var opened = new List<RemoteConnection>();
         SessionLauncher.OpenForTests = opened.Add;
         try
@@ -496,9 +496,9 @@ public sealed partial class UiTests
         Assert.Null(MatgateService.TakenOver(SampleData.MatgateAccountId, SampleData.MatgateSqlId));
         string[] Menu(Guid id) => [.. ((ListBoxItem)tree.List.ContainerFromIndex(tree.Rows.ToList().FindIndex(row => row.Id == id))!)
             .ContextMenu!.ItemsSource!.OfType<MenuItem>().Select(item => (string)item.Header!)];
-        Assert.Equal(["Verbinden", "In Matgate bearbeiten …", "In die eigene Bibliothek übernehmen"], Menu(SampleData.MatgateSqlId));
+        Assert.Equal(["Verbinden", "Auf dem MatGate-Server bearbeiten …", "In die eigene Bibliothek übernehmen"], Menu(SampleData.MatgateSqlId));
         Assert.Equal(["Ansehen"], Menu(SampleData.MatgateWatchId));
-        Assert.Equal(["Aktualisieren", "Neu in Matgate …", "Matgate öffnen"], Menu(SampleData.MatgateAccountId));
+        Assert.Equal(["Aktualisieren", "Neu auf dem MatGate-Server …", "MatGate-Server öffnen"], Menu(SampleData.MatgateAccountId));
         window.KeyPressQwerty(PhysicalKey.F2, RawInputModifiers.None);
         Settle(window);
         Assert.Same(window.MatgateConnectionForm, window.CurrentPage);

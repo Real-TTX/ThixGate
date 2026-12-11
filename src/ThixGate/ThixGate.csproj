@@ -15,7 +15,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets\thixgate.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyTitle>ThixGate</AssemblyTitle>
+    <AssemblyTitle>MatGate</AssemblyTitle>
     <AvaloniaVersion>11.3.22</AvaloniaVersion>
     <!-- Bindings in data templates resolve by reflection (the rows are plain view models). -->
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>

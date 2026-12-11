@@ -44,7 +44,7 @@ public sealed class ConnectionsPage : UserControl
     {
         _layout = new ListLayout<RemoteConnection>(
             "Verbindungen",
-            "Deine Verbindungen: Remote Desktop, VNC, SSH, Dateien (SFTP, FTP, SMB, WebDAV), Websites und Datenbanken öffnen als Tab in ThixGate. Ein Doppelklick verbindet.",
+            "Deine Verbindungen: Remote Desktop, VNC, SSH, Dateien (SFTP, FTP, SMB, WebDAV), Websites und Datenbanken öffnen als Tab in MatGate. Ein Doppelklick verbindet.",
             "Name, Adresse, Benutzer, Notiz oder Schlagwort suchen",
             "Verbindungen",
             Row);
@@ -153,7 +153,7 @@ public sealed class ConnectionsPage : UserControl
         var all = LibraryService.Connections().Count;
         var count = result.Total == all ? (all == 1 ? "1 Verbindung" : $"{all} Verbindungen") : $"{result.Total} von {all} Verbindungen";
         var empty = all == 0
-            ? new EmptyState("monitor", "Noch keine Verbindung", "Lege deine erste Verbindung an – oder importiere eine RDP-Datei bzw. eine Bibliothek von ThixGate.",
+            ? new EmptyState("monitor", "Noch keine Verbindung", "Lege deine erste Verbindung an – oder importiere eine RDP-Datei bzw. eine Bibliothek von MatGate.",
                 locked ? null : NewButton())
             : new EmptyState("search", "Nichts gefunden", "Keine Verbindung passt zu Suche und Filter.");
         _layout.Show(result.Items, connection => connection.Id, count, empty, _page, result.PageCount, result.Total, PageSize);
@@ -248,7 +248,7 @@ public sealed class ConnectionsPage : UserControl
             AllowMultiple = true,
             FileTypeFilter =
             [
-                new FilePickerFileType("ThixGate und Remote Desktop") { Patterns = ["*.thixgate.json", "*.rdp"] },
+                new FilePickerFileType("MatGate und Remote Desktop") { Patterns = ["*.thixgate.json", "*.rdp"] },
                 new FilePickerFileType("Alle Dateien") { Patterns = ["*"] },
             ],
         });
@@ -290,7 +290,7 @@ public sealed class ConnectionsPage : UserControl
             Title = "Bibliothek exportieren",
             SuggestedFileName = "Verbindungen" + TransferService.FileExtension,
             DefaultExtension = "json",
-            FileTypeChoices = [new FilePickerFileType("ThixGate-Bibliothek") { Patterns = ["*.thixgate.json"] }],
+            FileTypeChoices = [new FilePickerFileType("MatGate-Bibliothek") { Patterns = ["*.thixgate.json"] }],
         });
         if (file?.TryGetLocalPath() is not { } path)
         {
@@ -316,7 +316,7 @@ public sealed class ConnectionsPage : UserControl
         title.Children.Add(new Border { Child = new TextBlock { Text = protocolName } }.Themed("MatBadge.Soft"));
         if (connection.Via == ConnectVia.Matgate)
         {
-            title.Children.Add(new Border { Child = new TextBlock { Text = "über Matgate" } }.Themed("MatBadge.Soft"));
+            title.Children.Add(new Border { Child = new TextBlock { Text = "über MatGate-Server" } }.Themed("MatBadge.Soft"));
         }
 
         var details = new List<string> { Protocols.Address(connection) };

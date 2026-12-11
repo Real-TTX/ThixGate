@@ -61,7 +61,7 @@ public sealed class CredentialsPage : UserControl
     {
         var locked = AccessPolicy.IsConfigurationLocked;
         _layout.ShowPolicy(locked ? ListLayout<StoredCredential>.LockedNote("Zugangsdaten")
-            : AccessPolicy.ArePasswordsDisabled ? "Von deiner Organisation festgelegt: Passwörter werden nicht gespeichert, ThixGate fragt bei jeder Verbindung (Richtlinie DisableSavedPasswords)." : null);
+            : AccessPolicy.ArePasswordsDisabled ? "Von deiner Organisation festgelegt: Passwörter werden nicht gespeichert, MatGate fragt bei jeder Verbindung (Richtlinie DisableSavedPasswords)." : null);
         var all = CredentialService.List();
         var list = CredentialService.List(_layout.Toolbar.SearchText).Where(credential => _filter.SelectedIndex switch
         {

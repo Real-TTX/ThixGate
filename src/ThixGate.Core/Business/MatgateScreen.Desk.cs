@@ -233,7 +233,7 @@ public sealed partial class MatgateScreen
         _modeAware = account.CanViewOnly;
         if (!_modeAware && desk.WantedMode == DeskModes.View)
         {
-            throw new BusinessException($"„{account.Name}“ kennt „Nur ansehen“ nicht (es braucht Matgate ab 0.71 oder ein MatDesk mit der Funktion). Bitte den Server aktualisieren oder die Verbindung auf „Steuern“ stellen.");
+            throw new BusinessException($"„{account.Name}“ kennt „Nur ansehen“ nicht (es braucht einen MatGate-Server ab 0.71 oder ein MatDesk mit der Funktion). Bitte den Server aktualisieren oder die Verbindung auf „Steuern“ stellen.");
         }
     }
 

@@ -74,7 +74,7 @@ public partial class MainWindow : MatWindow
         _navConnections.Shortcut = $"{command}+1";
         _navConnections.IsCurrent = true;
         _navCredentials = new MatNavItem("key", "Zugangsdaten", $"{command}+3");
-        _navMatgate = new MatNavItem("server", "Matgate", $"{command}+4");
+        _navMatgate = new MatNavItem("server", "MatGate-Server", $"{command}+4");
         _navDesk = new MatNavItem("share", "Desk", $"{command}+5");
         _navSettings = new MatNavItem("settings", "Einstellungen", $"{command}+,");
         Sidebar.Items.AddRange([_navCredentials, _navMatgate, _navDesk]);
