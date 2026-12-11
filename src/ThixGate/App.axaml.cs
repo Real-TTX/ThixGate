@@ -48,6 +48,10 @@ public partial class App : Application
         MatText.Language = "de";
         // the icon of every window (MatWindow.DefaultIcon): the main window, the dialogs, the setup
         MatTheme.Install(this, new MatThemeOptions(Accent) { Icon = Ui.AppIcon });
+        // the menu of the program on macOS (instead of "About Avalonia"): Über ThixGate = the About page, Einstellungen … = the settings page
+        MatAppMenu.Install(this, "ThixGate",
+            about: () => ShowMainWindow(window => window.ShowAbout()),
+            settings: () => ShowMainWindow(window => window.ShowSettings()));
         // the result grids of the database tab: Fluent's DataGrid, in MatDesktop's colours (its Fluent resources)
         Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://ThixGate/"))
         {
