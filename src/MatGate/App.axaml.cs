@@ -48,6 +48,11 @@ public partial class App : Application
         MatText.Language = "de";
         // the icon of every window (MatWindow.DefaultIcon): the main window, the dialogs, the setup
         MatTheme.Install(this, new MatThemeOptions(Accent) { Icon = Ui.AppIcon });
+        // the menu of the program on macOS (instead of "About Avalonia"): Über MatGate = the About page, Einstellungen … = the settings page, beenden (⌘Q) = the same end as the tray's "Beenden"
+        MatAppMenu.Install(this, "MatGate",
+            about: () => ShowMainWindow(window => window.ShowAbout()),
+            settings: () => ShowMainWindow(window => window.ShowSettings()),
+            quit: ExitApplication);
         // the result grids of the database tab: Fluent's DataGrid, in MatDesktop's colours (its Fluent resources)
         Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://MatGate/"))
         {
