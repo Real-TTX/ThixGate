@@ -111,7 +111,7 @@ public static class InstallService
         }
 
         ExtractCli(log);
-        CreateShortcut(StartMenuShortcut, "Synchronisation und Backup");
+        CreateShortcut(StartMenuShortcut, "Remote-Verbindungen an einem Ort");
         log("Startmenü-Eintrag angelegt");
 
         // also an update writes them again: the autostart points at the installed file
@@ -412,7 +412,7 @@ public static class InstallService
     {
         if (wanted)
         {
-            CreateShortcut(DesktopShortcut, "Synchronisation und Backup");
+            CreateShortcut(DesktopShortcut, "Remote-Verbindungen an einem Ort");
         }
         else
         {
@@ -429,7 +429,7 @@ public static class InstallService
         if (File.Exists(LegacyDesktopShortcut))
         {
             DeleteFile(LegacyDesktopShortcut);
-            CreateShortcut(DesktopShortcut, "Synchronisation und Backup");
+            CreateShortcut(DesktopShortcut, "Remote-Verbindungen an einem Ort");
         }
     }
 
